@@ -69,6 +69,24 @@ button{font:inherit}
 .lnk a{color:var(--pri);font-weight:700}
 .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;display:inline-block}
 @keyframes sp{to{transform:rotate(360deg)}}
+#login .card .tabs{display:flex;gap:4px;background:#eef3f1;border-radius:10px;padding:4px;margin-bottom:14px}
+#login .card .tabs button{flex:1;border:0;background:transparent;padding:8px 6px;border-radius:8px;font-weight:700;font-size:13.5px;color:#475569;cursor:pointer}
+#login .card .tabs button.on{background:#fff;color:var(--pri);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 12px;font-size:12px;color:var(--mut)}
+.steps li{flex:1;border-top:3px solid #e2e8f0;padding-top:4px}.steps li.on{border-color:var(--pri);color:var(--pri);font-weight:700}.steps li.done{border-color:#99d5cd}
+.fld small{font-weight:400;color:var(--mut)}
+.row2{display:flex;justify-content:space-between;margin-top:8px}
+.lk{border:0;background:none;color:var(--pri);font-weight:700;cursor:pointer;padding:4px 0;font-size:13px}.lk:disabled{color:var(--mut);cursor:default}
+#inst{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:16px;overflow:auto}
+#inst .ibox{position:relative;background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.3);line-height:1.55;font-size:14px}
+#inst h2{margin:0 0 10px;font-size:18px;color:var(--pri)}
+#inst .ix{position:absolute;right:10px;top:10px;border:0;background:#f1f5f9;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px}
+#inst ol{padding-left:20px;margin:6px 0}#inst li{margin:4px 0}
+#inst .lkbox{display:flex;gap:6px;margin:10px 0}#inst .lkbox input{flex:1;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:13px}
+#inst .lkbox button,#inst .ib{border:1px solid var(--pri);background:#fff;color:var(--pri);border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+#inst .ib.pri{background:var(--pri);color:#fff}
+#inst .qr{display:flex;justify-content:center;margin:8px 0}#inst .qr img,#inst .qr canvas{width:180px;height:180px}
+#inst .tip{background:var(--warn-s);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 #toast div{background:#0f172a;color:#fff;padding:9px 14px;border-radius:10px;font-size:13.5px;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast div.bad{background:var(--bad)}
@@ -92,6 +110,7 @@ button{font:inherit}
   <span class="sp"></span>
   <span id="chip">…</span>
   <span id="who"></span>
+  <button type="button" class="tb" id="b-inst" title="Cài đặt ứng dụng / chia sẻ link cài đặt">📲<span class="tx"> Cài đặt</span></button>
   <button type="button" class="tb" id="b-reload" title="Tải lại chương trình">↻<span class="tx"> Tải lại</span></button>
   <a class="tb" id="b-phr" href="https://lttoan79vn-cloud.github.io/hosodautuxdcb/" target="_blank" rel="noopener" title="Mở chương trình PHR – Hồ sơ đầu tư XDCB">⇱<span class="tx"> PHR</span></a>
   <button type="button" class="tb" id="b-out" title="Đăng xuất">⏻<span class="tx"> Thoát</span></button>
@@ -103,25 +122,47 @@ button{font:inherit}
 <div id="login" hidden>
   <div class="lgw">
   <div class="brand"><div class="ic">🚚</div><div><b>HỆ THỐNG ĐIỀU HÀNH SẢN XUẤT</b><span>Đội xe - Cơ khí - Xưởng PE</span><span class="co">Công ty Cổ phần Cao su Phước Hòa</span></div></div>
-  <form class="card" id="lg-form" autocomplete="on">
-    <div class="hd"><img src="icon-192.png" alt=""><h1>Đăng nhập Điều hành SX<small>Phiên đăng nhập riêng, độc lập với chương trình PHR</small></h1></div>
+  <div class="card">
+    <div class="tabs" role="tablist"><button type="button" data-lt="login" class="on">Đăng nhập</button><button type="button" data-lt="register">Đăng ký</button><button type="button" data-lt="reset">Quên mật khẩu</button></div>
     <div class="msg" id="lg-msg"></div>
-    <label class="fld"><span>Tên đăng nhập hoặc email</span><input id="lg-id" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-    <label class="fld"><span>Mật khẩu</span><input id="lg-pw" type="password" autocomplete="current-password" required></label>
-    <button class="btn" id="lg-go" type="submit">Đăng nhập</button>
-    <div class="lnk">Tài khoản do Admin PHR cấp – người đã được cấp quyền mục <b>Sản xuất</b> mới vào được.<br>Chưa có tài khoản hoặc quên mật khẩu? <a href="https://lttoan79vn-cloud.github.io/hosodautuxdcb/" target="_blank" rel="noopener">Mở PHR</a> để đăng ký / đặt lại bằng mã PIN.</div>
-  </form>
+    <form id="lg-form" autocomplete="on">
+      <label class="fld"><span>Tên đăng nhập hoặc email</span><input id="lg-id" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label class="fld"><span>Mật khẩu</span><input id="lg-pw" type="password" autocomplete="current-password" required></label>
+      <button class="btn" id="lg-go" type="submit">Đăng nhập</button>
+      <div class="lnk">Dùng được tài khoản <b>PHR</b> hoặc tài khoản đăng ký tại trang này.<br>Chưa có tài khoản? <a href="#" data-lt="register">Đăng ký</a> bằng email (nhận mã PIN).</div>
+    </form>
+    <form id="rg-form" autocomplete="on" hidden>
+      <ol class="steps"><li id="rg-s1" class="on">Email</li><li id="rg-s2">Mã PIN & mật khẩu</li><li id="rg-s3">Hoàn tất</li></ol>
+      <label class="fld"><span id="rg-email-l">Email</span><input id="rg-email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false"></label>
+      <label class="fld" id="rg-user-f"><span>Tên đăng nhập <small>(chữ không dấu, số, dấu chấm – VD: tuan.nv)</small></span><input id="rg-user" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <button class="btn" id="rg-send" type="button">Gửi mã PIN qua email</button>
+      <div id="rg-step2" hidden>
+        <label class="fld"><span>Mã PIN 6 số (xem email, cả thư mục Spam)</span><input id="rg-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+        <label class="fld"><span>Mật khẩu (ít nhất 8 ký tự)</span><input id="rg-pw" type="password" autocomplete="new-password"></label>
+        <label class="fld"><span>Nhập lại mật khẩu</span><input id="rg-pw2" type="password" autocomplete="new-password"></label>
+        <button class="btn" id="rg-go" type="submit">Xác nhận</button>
+        <div class="row2"><button type="button" class="lk" id="rg-resend">Gửi lại mã PIN</button><button type="button" class="lk" id="rg-edit">Đổi email</button></div>
+      </div>
+      <div class="lnk" id="rg-note">Tài khoản đăng ký tại đây <b>chỉ dùng trang Điều hành sản xuất</b>. Sau khi đăng ký, Phòng PT&QLKCN cấp quyền thì mới vào được chương trình.<br>Đã có tài khoản PHR? Dùng luôn tài khoản đó – <a href="#" data-lt="login">đăng nhập</a>.</div>
+    </form>
+    <div class="lnk" style="margin-top:10px"><a href="#" id="lg-inst">📲 Cài đặt ứng dụng lên điện thoại</a></div>
+  </div>
   <div class="ver" id="lg-ver"></div>
   </div>
 </div>
+<div id="inst" hidden><div class="ibox" role="dialog" aria-modal="true" aria-labelledby="inst-t">
+  <button type="button" class="ix" id="inst-x" aria-label="Đóng">✕</button>
+  <h2 id="inst-t">📲 Cài đặt Điều hành sản xuất</h2>
+  <div id="inst-body"></div>
+</div></div>
 <div id="toast"></div>
 
 <script>
-/* Điều hành sản xuất PHR – trang riêng (V22.433).
+/* Điều hành sản xuất PHR – trang riêng (V22.433; đăng ký, cài đặt V22.438).
    Dùng chung máy chủ PHR (Apps Script), dữ liệu trên Google Drive của Admin và tài khoản, phân quyền PHR.
    Chương trình Điều hành SX (app.html) là cùng một mã nguồn với mục “Điều hành sản xuất” trong PHR, chạy trong khung bên dưới
    qua cầu nối window.phrSxBridge. Tài khoản phần mềm cân ZEN và khóa AI chỉ nằm trên máy chủ. */
-const SXA_VERSION = 'V22.437';
+const SXA_VERSION = 'V22.438';
 const PHR_URL = 'https://lttoan79vn-cloud.github.io/hosodautuxdcb/';
 const PHR_AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbwwhWYlyQHzNussNTiMOXy0fbOFsXHeXKedQE4zAz_i-20gWh0q_0KFm5grr-xGoBj_Gg/exec';
 /* V22.434: phiên đăng nhập RIÊNG của trang Điều hành SX – khóa lưu trên máy khác hoàn toàn với chương trình PHR (đăng nhập, thoát độc lập) */
@@ -146,7 +187,7 @@ function devInfo() {
 }
 async function api(action, data) {
   if (/^(login|me|logout)$/.test(action)) data = Object.assign({ dev: devInfo() }, data || {});
-  let url = authUrl(); const body = JSON.stringify(Object.assign({ action }, data || {}));
+  let url = authUrl(); const body = JSON.stringify(Object.assign({ action, app: 'sx' }, data || {}));   // app:'sx' – máy chủ phân biệt trang Điều hành SX với PHR
   let r = null;
   try { r = await post(url, body); }
   catch (_) {
@@ -190,13 +231,95 @@ async function doLogin(ev) {
       salt = s.salt; hash = await derive(pw, saltBytes(salt)); res = await api('login', { email, hash });
       if (!res.ok) { $('#lg-pw').select(); return lgMsg(res.msg || 'Không đăng nhập được.'); }
     }
-    LS.set(K.tok, res.token); LS.set(K.me, email);
+    LS.set(K.tok, res.token); LS.set(K.me, email); LS.set('sxa_scope', res.scope || '');
     try { LS.set(K.srv + email, JSON.stringify({ salt, h: await sha(hash), role: res.role, at: new Date().toISOString() })); } catch (_) { }
     if (res.username) { const m = unameMap(); Object.keys(m).forEach(k => { if (m[k] === email) delete m[k]; }); m[res.username.toLowerCase()] = email; LS.set(K.uname, JSON.stringify(m)); LS.set(K.unameLast, res.username.toLowerCase()); }
     $('#lg-pw').value = ''; $('#login').hidden = true;
     await boot(true);
   } catch (e) { lgMsg(e.message || 'Không đăng nhập được.'); }
   finally { btn.disabled = false; btn.textContent = 'Đăng nhập'; }
+}
+
+/* ---------- V22.438: đăng ký (tài khoản chỉ dùng Điều hành SX) · quên mật khẩu – mã PIN qua email ---------- */
+let rgMode = 'register', rgTimer = null;
+function lgTab(t) {
+  document.querySelectorAll('#login .tabs [data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === t));
+  $('#lg-form').hidden = t !== 'login'; $('#rg-form').hidden = t === 'login'; lgMsg('');
+  if (t !== 'login') { rgMode = t; rgReset(); $('#rg-user-f').hidden = t !== 'register'; $('#rg-email-l').textContent = t === 'register' ? 'Email (nhận mã PIN xác thực)' : 'Email hoặc tên đăng nhập'; $('#rg-note').hidden = t !== 'register'; $('#rg-go').textContent = t === 'register' ? 'Hoàn tất đăng ký' : 'Đổi mật khẩu'; setTimeout(() => $('#rg-email').focus(), 30); }
+  else setTimeout(() => ($('#lg-id').value ? $('#lg-pw') : $('#lg-id')).focus(), 30);
+}
+function rgStep(n) { [1, 2, 3].forEach(i => { const li = $('#rg-s' + i); li.classList.toggle('on', i === n); li.classList.toggle('done', i < n); }); }
+function rgReset() { clearInterval(rgTimer); ['#rg-pin', '#rg-pw', '#rg-pw2'].forEach(x => $(x).value = ''); $('#rg-email').readOnly = false; $('#rg-user').readOnly = false; $('#rg-step2').hidden = true; $('#rg-send').hidden = false; rgStep(1); }
+function rgCount(sec) { const b = $('#rg-resend'); clearInterval(rgTimer); let n = sec; b.disabled = true; const t = () => { if (n <= 0) { clearInterval(rgTimer); b.disabled = false; b.textContent = 'Gửi lại mã PIN'; return; } b.textContent = 'Gửi lại sau ' + n + ' giây'; n--; }; t(); rgTimer = setInterval(t, 1000); }
+async function rgSend(ev) {
+  const btn = ev && ev.currentTarget && ev.currentTarget.id === 'rg-resend' ? $('#rg-resend') : $('#rg-send');
+  let email = $('#rg-email').value.trim().toLowerCase(); $('#rg-email').value = email;
+  let username = rgMode === 'register' ? $('#rg-user').value.trim().toLowerCase() : '';
+  if (rgMode === 'register' && !username && emailOk(email)) { username = email.split('@')[0].replace(/[^a-z0-9._-]/g, '').replace(/^[._-]+/, '').slice(0, 30); if (username.length < 3) username = (username + '001').slice(0, 3); $('#rg-user').value = username; }
+  if (!emailOk(email) && !(rgMode === 'reset' && userOk(email))) { lgMsg('Vui lòng nhập địa chỉ email hợp lệ.'); return $('#rg-email').focus(); }
+  if (rgMode === 'register' && !userOk(username)) { lgMsg('Tên đăng nhập 3–30 ký tự: chữ không dấu, số, dấu chấm, gạch dưới (VD: tuan.nv).'); return $('#rg-user').focus(); }
+  btn.disabled = true; const old = btn.textContent; btn.textContent = 'Đang gửi…'; lgMsg('');
+  try {
+    const r = await api('sendPin', { email, purpose: rgMode, username });
+    if (!r.ok) { lgMsg(r.msg); if (r.code === 'exists') { $('#lg-id').value = email; } if (r.code === 'utaken') $('#rg-user').select(); return; }
+    if (r.email) $('#rg-email').value = r.email;
+    $('#rg-email').readOnly = true; $('#rg-user').readOnly = true; $('#rg-step2').hidden = false; $('#rg-send').hidden = true; rgStep(2); lgMsg(r.msg, true); rgCount(60); $('#rg-pin').focus();
+  } catch (e) { lgMsg(e.message); } finally { btn.disabled = false; if (btn.id === 'rg-send') btn.textContent = old; }
+}
+async function rgVerify(ev) {
+  ev.preventDefault();
+  const email = $('#rg-email').value.trim().toLowerCase(), pin = $('#rg-pin').value.replace(/\D/g, ''), p1 = $('#rg-pw').value, p2 = $('#rg-pw2').value, btn = $('#rg-go');
+  if ($('#rg-step2').hidden) return rgSend();
+  if (pin.length !== 6) { lgMsg('Mã PIN gồm 6 chữ số – xem trong email vừa nhận.'); return $('#rg-pin').focus(); }
+  if (p1.length < 8) { lgMsg('Mật khẩu phải có ít nhất 8 ký tự.'); return $('#rg-pw').focus(); }
+  if (p1 !== p2) { lgMsg('Hai lần nhập mật khẩu chưa khớp.'); return $('#rg-pw2').focus(); }
+  btn.disabled = true; const old = btn.textContent; btn.innerHTML = '<span class="spin"></span>Đang xác thực…'; lgMsg('');
+  try {
+    const b = crypto.getRandomValues(new Uint8Array(16)), salt = 'P' + [...b].map(x => x.toString(16).padStart(2, '0')).join(''), hash = await derive(p1, b);
+    const username = rgMode === 'register' ? $('#rg-user').value.trim().toLowerCase() : '';
+    const r = await api('verifyPin', { email, pin, salt, hash, purpose: rgMode, username });
+    if (!r.ok) { lgMsg(r.msg); return $('#rg-pin').select(); }
+    rgStep(3); clearInterval(rgTimer);
+    const em = (r.email || email).toLowerCase();
+    LS.set(K.tok, r.token); LS.set(K.me, em); LS.set('sxa_scope', r.scope || '');
+    try { LS.set(K.srv + em, JSON.stringify({ salt, h: await sha(hash), role: r.role, at: new Date().toISOString() })); } catch (_) { }
+    const un = (r.username || username || '').toLowerCase(); if (un) { const m = unameMap(); m[un] = em; LS.set(K.uname, JSON.stringify(m)); LS.set(K.unameLast, un); }
+    toast(r.msg || (rgMode === 'register' ? 'Đăng ký thành công' : 'Đã đổi mật khẩu'));
+    setTimeout(() => { $('#login').hidden = true; lgTab('login'); boot(true); }, 900);
+  } catch (e) { lgMsg(e.message); } finally { btn.disabled = false; btn.textContent = old; }
+}
+
+/* ---------- V22.438: cài đặt ứng dụng (PWA) + link cài đặt, mã QR ---------- */
+const INST_URL = 'https://lttoan79vn-cloud.github.io/dieuhanhsanxuat/?cai-dat';
+let instEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; if (!$('#inst').hidden) instShow(); });
+window.addEventListener('appinstalled', () => { instEvt = null; toast('Đã cài đặt Điều hành sản xuất'); $('#inst').hidden = true; });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function instShow() {
+  const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua), inApp = /Zalo|FBAN|FBAV|Instagram|Line\//i.test(ua), iosSafari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|Zalo/i.test(ua);
+  let how;
+  if (isStandalone()) how = `<p>✅ Ứng dụng <b>đã được cài đặt</b> trên thiết bị này.</p>`;
+  else if (inApp) how = `<div class="tip">Bạn đang mở trong ứng dụng <b>${/Zalo/i.test(ua) ? 'Zalo' : 'mạng xã hội'}</b> – không cài được. Bấm <b>⋯</b> (góc trên) → <b>Mở bằng trình duyệt</b> (${ios ? 'Safari' : 'Chrome'}), rồi mở lại link này.</div>`;
+  else if (instEvt) how = `<p>Bấm nút dưới để cài ứng dụng lên ${android ? 'điện thoại' : 'máy'} – biểu tượng <b>Điều hành SX</b> sẽ có trên màn hình chính.</p><p style="text-align:center"><button type="button" class="ib pri" id="inst-go">📲 Cài đặt ngay</button></p>`;
+  else if (ios) how = `<ol>${iosSafari ? '' : '<li>Mở link này bằng <b>Safari</b>.</li>'}<li>Bấm nút <b>Chia sẻ</b> <span style="font-size:17px">⬆︎</span> ở thanh dưới.</li><li>Chọn <b>Thêm vào MH chính</b> (Add to Home Screen) → <b>Thêm</b>.</li></ol>`;
+  else if (android) how = `<ol><li>Mở link này bằng <b>Chrome</b>.</li><li>Bấm <b>⋮</b> (góc trên phải) → <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li></ol>`;
+  else how = `<ol><li>Trên máy tính (Chrome, Edge): bấm biểu tượng <b>Cài đặt</b> ⊕ ở cuối thanh địa chỉ, hoặc menu <b>⋮</b> → <b>Cài đặt Điều hành sản xuất</b>.</li><li>Trên điện thoại: quét mã QR bên dưới.</li></ol>`;
+  $('#inst-body').innerHTML = how + `<hr style="border:0;border-top:1px solid #e2e8f0;margin:14px 0">
+    <b>Link đăng ký & cài đặt</b> – gửi cho công nhân, lái xe qua Zalo:
+    <div class="lkbox"><input id="inst-url" readonly value="${INST_URL}"><button type="button" id="inst-copy">Sao chép</button></div>
+    ${navigator.share ? `<p style="margin:6px 0"><button type="button" class="ib" id="inst-share">↗ Chia sẻ link</button></p>` : ''}
+    <div class="qr" id="inst-qr"></div><p style="text-align:center;font-size:12.5px;color:var(--mut);margin:0">Quét mã bằng camera điện thoại để mở trang</p>`;
+  $('#inst').hidden = false;
+  const g = $('#inst-go'); if (g) g.onclick = async () => { const e = instEvt; if (!e) return; e.prompt(); try { await e.userChoice; } catch (_) { } instEvt = null; instShow(); };
+  $('#inst-copy').onclick = async () => { try { await navigator.clipboard.writeText(INST_URL); toast('Đã sao chép link'); } catch (_) { $('#inst-url').select(); document.execCommand && document.execCommand('copy'); toast('Đã chọn link – bấm giữ để sao chép'); } };
+  const sh = $('#inst-share'); if (sh) sh.onclick = () => navigator.share({ title: 'Điều hành sản xuất PHR', text: 'Đăng ký và cài đặt ứng dụng Điều hành sản xuất (Đội xe - Cơ khí - Xưởng PE):', url: INST_URL }).catch(() => { });
+  qrDraw();
+}
+function qrDraw() {
+  const box = $('#inst-qr'); if (!box) return;
+  const draw = () => { try { box.innerHTML = ''; new QRCode(box, { text: INST_URL, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M }); } catch (_) { box.textContent = ''; } };
+  if (window.QRCode) return draw();
+  const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload = draw; sc.onerror = () => { box.innerHTML = ''; }; document.head.appendChild(sc);
 }
 
 /* ---------- cầu nối cho chương trình Điều hành SX trong khung ---------- */
@@ -241,6 +364,7 @@ async function boot(fresh) {
   catch (e) { chip('warn', '⚠ Không kết nối được máy chủ'); waitBox(`<b>${esc(e.message)}</b><br><button type="button" class="btn" style="max-width:220px;margin:12px auto 0" onclick="boot()">↻ Thử lại</button>`); return; }
   if (!me || !me.ok) {
     if (me && me.code === 'auth') { LS.del(K.tok); chip('', 'Chưa đăng nhập'); waitBox('Đăng nhập bằng tài khoản PHR để dùng chương trình Điều hành sản xuất.'); return showLogin(fresh ? '' : (me.msg || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')); }
+    if (me && me.code === 'noaccess' && LS.get('sxa_scope') === 'sx') { chip('warn', '⏳ Chờ cấp quyền'); waitBox(`<b>Tài khoản ${esc(LS.get(K.me) || '')} đã đăng ký thành công.</b><br>Phòng PT&QLKCN đã nhận thông báo và sẽ cấp quyền vào chương trình. Khi được cấp, bấm <b>Kiểm tra lại</b>.<br><button type="button" class="btn" style="max-width:220px;margin:12px auto 0" onclick="boot()">↻ Kiểm tra lại</button><br><button type="button" class="lk" onclick="logout(true)">Đăng nhập tài khoản khác</button>`); return; }
     if (me && me.code === 'noaccess') { chip('warn', '⚠ Chưa được cấp quyền'); waitBox(`<b>${esc(me.msg)}</b><br>Nhờ Admin PHR (Phòng PT&QLKCN) vào Quản trị tài khoản › phân quyền mục <b>Sản xuất</b> cho tài khoản <b>${esc(LS.get(K.me) || '')}</b>.<br><button type="button" class="btn" style="max-width:260px;margin:12px auto 0" onclick="logout(true)">Đăng nhập tài khoản khác</button>`); return; }
     chip('warn', '⚠ ' + ((me && me.msg) || 'Máy chủ báo lỗi')); waitBox(`<b>${esc((me && me.msg) || 'Máy chủ PHR chưa hỗ trợ mục Điều hành sản xuất.')}</b><br><button type="button" class="btn" style="max-width:220px;margin:12px auto 0" onclick="boot()">↻ Thử lại</button>`); return;
   }
@@ -291,6 +415,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
 setInterval(checkVer, 30 * 60 * 1000);
 
 $('#lg-form').addEventListener('submit', doLogin);
+$('#rg-form').addEventListener('submit', rgVerify);
+document.querySelectorAll('#login [data-lt]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); lgTab(b.dataset.lt); }));
+$('#rg-send').onclick = rgSend; $('#rg-resend').onclick = rgSend; $('#rg-edit').onclick = () => { rgReset(); lgMsg(''); $('#rg-email').focus(); };
+$('#b-inst').onclick = instShow; $('#lg-inst').onclick = e => { e.preventDefault(); instShow(); };
+$('#inst-x').onclick = () => $('#inst').hidden = true; $('#inst').addEventListener('click', e => { if (e.target.id === 'inst') $('#inst').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#inst').hidden) $('#inst').hidden = true; });
+if (isStandalone()) $('#b-inst').hidden = true;
+if (/[?&#]cai-dat\b/.test(location.search + location.hash)) setTimeout(instShow, 300);
+if (/[?&#]dang-ky\b/.test(location.search + location.hash)) setTimeout(() => { if (!$('#login').hidden) lgTab('register'); }, 600);
 $('#lg-ver').textContent = 'Điều hành sản xuất PHR · ' + SXA_VERSION;
 $('#b-out').onclick = () => logout(false);
 $('#b-reload').onclick = () => { if (opened) openFrame(); else boot(); };
