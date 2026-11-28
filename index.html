@@ -35,7 +35,7 @@ button{font:inherit}
 .tb:hover{background:rgba(255,255,255,.28)}
 /* menu chức năng */
 #sub{display:flex;gap:1px;flex:none;background:var(--pri-d);overflow-x:auto;scrollbar-width:thin}
-#sub button{flex:1 1 0;min-width:150px;border:0;padding:8px 10px;font-size:13.5px;font-weight:800;cursor:pointer;background:linear-gradient(180deg,var(--pri2),var(--pri));color:#fff;white-space:nowrap}
+#sub button{flex:1 1 auto;min-width:0;border:0;padding:8px 10px;font-size:13.5px;font-weight:800;cursor:pointer;background:linear-gradient(180deg,var(--pri2),var(--pri));color:#fff;white-space:nowrap}
 #sub button:hover{background:#17a596}
 #sub button.on{background:#fff;color:var(--pri);box-shadow:inset 0 -3px 0 #fbbf24}
 #sub .ls{display:none}#bar .ts{display:none}
@@ -72,7 +72,8 @@ button{font:inherit}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 #toast div{background:#0f172a;color:#fff;padding:9px 14px;border-radius:10px;font-size:13.5px;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast div.bad{background:var(--bad)}
-@media (max-width:1024px){#sub button{min-width:0;font-size:12px;padding:7px 4px}#sub .lf{display:none}#sub .ls{display:inline}}
+@media (max-width:1500px){#sub button{font-size:12.5px;padding:8px 7px}#sub .lf{display:none}#sub .ls{display:inline}}
+@media (max-width:1024px){#sub button{font-size:11.5px;padding:7px 6px}}
 @media (max-width:760px){
   #bar{gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top))}
   #bar .t small,#who,.tb .tx{display:none}
@@ -82,7 +83,7 @@ button{font:inherit}
   #bar .tl{display:none}#bar .ts{display:inline}
   #chip.ok{font-size:0;padding:4px 7px}#chip.ok::before{content:'☁ Đã đồng bộ';font-size:11px}
 }
-@media (max-width:420px){#sub button{font-size:11px;padding:7px 1px}}
+@media (max-width:420px){#sub button{font-size:11px;padding:7px 6px}}
 </style>
 </head>
 <body>
@@ -120,7 +121,7 @@ button{font:inherit}
    Dùng chung máy chủ PHR (Apps Script), dữ liệu trên Google Drive của Admin và tài khoản, phân quyền PHR.
    Chương trình Điều hành SX (app.html) là cùng một mã nguồn với mục “Điều hành sản xuất” trong PHR, chạy trong khung bên dưới
    qua cầu nối window.phrSxBridge. Tài khoản phần mềm cân ZEN và khóa AI chỉ nằm trên máy chủ. */
-const SXA_VERSION = 'V22.435';
+const SXA_VERSION = 'V22.436';
 const PHR_URL = 'https://lttoan79vn-cloud.github.io/hosodautuxdcb/';
 const PHR_AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbwwhWYlyQHzNussNTiMOXy0fbOFsXHeXKedQE4zAz_i-20gWh0q_0KFm5grr-xGoBj_Gg/exec';
 /* V22.434: phiên đăng nhập RIÊNG của trang Điều hành SX – khóa lưu trên máy khác hoàn toàn với chương trình PHR (đăng nhập, thoát độc lập) */
@@ -215,9 +216,10 @@ window.phrSxBridge = {
 };
 
 /* ---------- menu chức năng (giống mục Điều hành sản xuất trong PHR) ---------- */
-const SUB = [['run', '🚚 Điều hành SX & tiền lương', '🚚 Điều hành', ''], ['dm', '👷 Định mức nhân công', '👷 Định mức', 'dinh-muc-nc'], ['sc', '🔧 Chi phí sửa chữa', '🔧 Sửa chữa', 'sua-chua'], ['nl', '⛽ Nhiên liệu vận chuyển', '⛽ Nhiên liệu', 'nhien-lieu'], ['khac', '📦 Nội dung khác', '📦 Khác', 'noi-dung-khac']];
+const SUB = [['tq', '📊 Tổng quan', '📊 Tổng quan', 'tong-quan'], ['run', '🚚 Điều hành SX & tiền lương', '🚚 Điều hành', ''], ['ck', '🛠 Cơ khí', '🛠 Cơ khí', 'co-khi'], ['lsx', '🏭 Xưởng PE', '🏭 Xưởng PE', 'lenh-sx'], ['kho', '📦 Kho vật tư', '📦 Kho', 'kho'], ['pd', '✅ Phê duyệt', '✅ Duyệt', 'phe-duyet'],
+  ['dm', '👷 Định mức', '👷 Định mức', 'dinh-muc-nc'], ['sc', '🔧 Sửa chữa TX', '🔧 SCTX', 'sua-chua'], ['nl', '⛽ Nhiên liệu', '⛽ NL', 'nhien-lieu'], ['kpi', '📈 Báo cáo & KPI', '📈 KPI', 'kpi'], ['khac', '📋 Khác', '📋 Khác', 'noi-dung-khac']];   // V22.436
 const VIEWS = SUB.map(x => x[3]).filter(Boolean);
-$('#sub').innerHTML = SUB.map(([k, t, s]) => `<button type="button" data-k="${k}" class="${k === 'run' ? 'on' : ''}"><span class="lf">${t}</span><span class="ls">${s}</span></button>`).join('');
+$('#sub').innerHTML = SUB.map(([k, t, s]) => `<button type="button" data-k="${k}" class="${k === 'run' ? 'on' : ''}" title="${t.replace(/^\S+ /, '')}"><span class="lf">${t}</span><span class="ls">${s}</span></button>`).join('');
 function mark(k) { document.querySelectorAll('#sub [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); }
 function fw() { const f = $('#frame'); try { return f && f.contentWindow && f.contentWindow.location.href !== 'about:blank' ? f.contentWindow : null; } catch (_) { return null; } }
 function goSub(k) {

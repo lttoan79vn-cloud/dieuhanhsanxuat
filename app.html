@@ -229,6 +229,7 @@ html.phr-host .mobnav a[aria-current="page"]{background:#fff;color:#0f766e;box-s
 html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-weight:700;box-shadow:inset 3px 0 0 #fbbf24}
 .banner.blk{display:block;line-height:1.5}
 .ocr-img{margin:6px 0 4px;font-size:13px}.ocr-img summary{cursor:pointer;font-weight:600;color:var(--primary)}.ocr-img img{display:block;max-width:100%;max-height:70vh;margin-top:6px;border:1px solid var(--line,#ddd);border-radius:8px;object-fit:contain}
+.t td.mono{white-space:nowrap}
 </style>
 <div id="root"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -257,7 +258,7 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
   }, true);
 
   const PART = { trips: 1, ps: 1, pe: 1 };
-  const COLS = ["config", "periods", "chamcong", "trips", "ps", "pe", "nghi", "bank"];
+  const COLS = ["config", "periods", "chamcong", "trips", "ps", "pe", "nghi", "bank", "ops"];
   const POLL_MS = 15000;
   const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
   const isObj = v => v && typeof v === "object" && !Array.isArray(v);
@@ -275,7 +276,7 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
   function err(code, msg) { const e = new Error(msg || code); e.code = code; return e; }
   function keyOf(col, id, ky) {
     if (COLS.indexOf(col) < 0) throw err("invalid-argument", "Bảng dữ liệu không hợp lệ: " + col);
-    if (col === "nghi") return "nghi__all";
+    if (col === "nghi" || col === "ops") return col + "__all";   // V22.436: ops = lệnh sửa chữa, lệnh sản xuất, phiếu kho
     if (PART[col]) { const k = ky || (String(id || "").match(/^(\d{4}-\d\d)_/) || [])[1]; return k ? col + "__" + k : null; }
     return col + "__" + id;
   }
@@ -297,7 +298,7 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
     if (!batchP) batchP = new Promise(r => setTimeout(r, 0)).then(() => {
       const ks = [...new Set(batchKeys)]; batchKeys = []; batchP = null;
       /* V22.413 – danh mục (config, kỳ lương, ngân hàng) nạp riêng 1 lượt nhẹ; các gói dữ liệu tháng lớn (chuyến xe, phát sinh, PE, chấm công, đơn nghỉ) mỗi gói 1 lượt song song → danh mục hiện ngay, không phải chờ gói chuyến xe lớn */
-      const heavy = k => /^(trips|ps|pe|chamcong|nghi)__/.test(k), light = ks.filter(k => !heavy(k));
+      const heavy = k => /^(trips|ps|pe|chamcong|nghi|ops)__/.test(k), light = ks.filter(k => !heavy(k));
       const chunks = []; for (let i = 0; i < light.length; i += 30) chunks.push(light.slice(i, i + 30));
       ks.filter(heavy).forEach(k => chunks.push([k]));
       return Promise.all(chunks.map(c => load(c)));
@@ -424,7 +425,7 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
   }
   function query(col, filters) {
     const match = d => filters.every(([f, op, v]) => op === "==" ? d[f] === v : op === "array-contains" ? Array.isArray(d[f]) && d[f].indexOf(v) >= 0 : op === "in" ? v.indexOf(d[f]) >= 0 : true);
-    const keyQ = () => { if (col === "nghi") return "nghi__all"; const ky = (filters.find(f => f[0] === "ky" && f[1] === "==") || [])[2]; return keyOf(col, null, ky); };
+    const keyQ = () => { if (col === "nghi" || col === "ops") return col + "__all"; const ky = (filters.find(f => f[0] === "ky" && f[1] === "==") || [])[2]; return keyOf(col, null, ky); };
     const snapOf = p => { const docs = Object.keys(p.docs).filter(id => match(p.docs[id])).map(id => docSnap(id, p.docs[id])); return { docs, size: docs.length, empty: !docs.length }; };
     return {
       where(f, op, v) { return query(col, filters.concat([[f, op, v]])); },
@@ -1698,7 +1699,7 @@ function unitBar() {
   return `<div class="row" role="tablist" aria-label="Khu dữ liệu" style="gap:8px;margin:0 0 16px;flex-wrap:nowrap">${UNITS.map(([k, t, ic]) => `<button type="button" role="tab" class="btn${unit() === k ? " pri" : ""}" aria-selected="${unit() === k}" data-unit="${k}" style="flex:1;justify-content:center;font-size:15px;padding:12px 10px">${ic} ${t}</button>`).join("")}</div>`;
 }
 const VIEWS = [["nhap", "Nhập liệu"], ["duyet", "Xác nhận"], ["san-luong", "Sản lượng"], ["theo-ngay", "Theo ngày"], ["ky-luong", "Tính lương"], ["danh-muc", "Danh mục"], ["lich-su", "Lịch sử"]];
-const S = { ky: (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); })(), trips: [], ps: [], pe: [], nghi: [], cc: null, period: null, cfg: null, staff: [], xe: [], kids: [], roles: {}, names: {}, R: null, nh: {}, dm: "staff", unsub: [], loaded: {}, slOpen: null, dv: "trips" };
+const S = { ops: [], thietbi: [], vattu: [], ky: (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); })(), trips: [], ps: [], pe: [], nghi: [], cc: null, period: null, cfg: null, staff: [], xe: [], kids: [], roles: {}, names: {}, R: null, nh: {}, dm: "staff", unsub: [], loaded: {}, slOpen: null, dv: "trips" };
 try { S.unit = localStorage.getItem("phr_sx_unit") === "PE" ? "PE" : "DX"; } catch (_) { }
 
 /* ---------- tiện ích ---------- */
@@ -1735,7 +1736,8 @@ const myMs = () => (S.roles[S.uid] || {}).ms || "";
 const canApprove = () => ["quanly", "dieuhanh"].includes(role());
 const canEnter = () => ["quanly", "dieuhanh", "nhaplieu"].includes(role()) && S.canWrite !== false;
 const locked = () => !!(S.period && S.period.locked);
-function viewsFor() { const r = role(), x = ["dinh-muc-nc", "sua-chua", "nhien-lieu", "noi-dung-khac"]; if (r === "quanly") return VIEWS.map(v => v[0]).concat(x); if (r === "dieuhanh") return ["nhap", "duyet", "san-luong", "theo-ngay", "ky-luong", "danh-muc", "lich-su"].concat(x); if (r === "nhaplieu") return ["nhap", "san-luong", "theo-ngay", "lich-su"]; return ["san-luong"]; }
+const VIEWS3 = ["tong-quan", "co-khi", "lenh-sx", "kho", "phe-duyet", "kpi"];   // V22.436
+function viewsFor() { const r = role(), x = ["dinh-muc-nc", "sua-chua", "nhien-lieu", "noi-dung-khac"]; if (r === "quanly") return VIEWS.map(v => v[0]).concat(x, VIEWS3); if (r === "dieuhanh") return ["nhap", "duyet", "san-luong", "theo-ngay", "ky-luong", "danh-muc", "lich-su"].concat(x, VIEWS3); if (r === "nhaplieu") return ["nhap", "san-luong", "theo-ngay", "lich-su", "tong-quan", "co-khi", "lenh-sx", "kho", "phe-duyet"]; return ["san-luong"]; }
 function guardWrite() { if (locked()) { toast("Tính lương đã khóa. Liên hệ Phòng PT&QLKCN để mở khóa.", true); return false; } if (!canEnter()) { toast("Tài khoản của bạn chỉ có quyền xem.", true); return false; } return true; }
 
 /* ---------- dữ liệu ---------- */
@@ -1773,6 +1775,9 @@ function subConfig() {
   one("config/xe", d => { S.xe = (d && d.list) || []; setTimeout(migrateXT01, 0); });
   one("config/kids", d => S.kids = (d && d.list) || []);
   one("config/roles", d => { S.roles = (d && d.map) || {}; S.rolesDoc = !!d; });
+  one("config/thietbi", d => S.thietbi = (d && d.list) || []);   // V22.436
+  one("config/vattu", d => S.vattu = (d && d.list) || []);
+  db.collection("ops").onSnapshot(s => { S.ops = docsOf(s); S.opsErr = ""; S.loaded.ops = true; changed(); }, e => { S.opsErr = (e && (e.message || e.code)) || "lỗi"; S.loaded.ops = true; changed(); });
   if (S.canEdit) db.doc("bank/accounts").onSnapshot(s => { S.bank = s.exists ? s.data() : { map: {} }; changed(); }, () => { S.bank = null; });
 }
 function subKy() {
@@ -1864,13 +1869,470 @@ function render() {
   if (v === "nhap" && S._view === "nhap" && $("#nh-form") && S._lk === lk) { refreshNhap(); return; }
   S._lk = lk;
   S._view = v;
-  const fn = { nhap: vNhap, duyet: vDuyet, "san-luong": vSanLuong, "theo-ngay": vTheoNgay, "ky-luong": vKyLuong, "danh-muc": vDanhMuc, "lich-su": vLichSu, "dinh-muc-nc": vDmNc, "sua-chua": vSuaChua, "nhien-lieu": vNhienLieu, "noi-dung-khac": vKhac }[v];
+  const fn = { nhap: vNhap, duyet: vDuyet, "san-luong": vSanLuong, "theo-ngay": vTheoNgay, "ky-luong": vKyLuong, "danh-muc": vDanhMuc, "lich-su": vLichSu, "dinh-muc-nc": vDmNc, "sua-chua": vSuaChua, "nhien-lieu": vNhienLieu, "noi-dung-khac": vKhac, "tong-quan": vTongQuan, "co-khi": vCoKhi, "lenh-sx": vLenhSX, kho: vKho, "phe-duyet": vPheDuyet, kpi: vKPI }[v];
+  /* V22.436: các màn Cơ khí, Lệnh SX, Kho, KPI – giữ nội dung đang gõ khi dữ liệu đồng bộ làm vẽ lại màn hình */
+  const kk = e => e.id || (e.dataset.kpikh && "kh:" + e.dataset.kpikh) || (e.dataset.kpitt && "tt:" + e.dataset.kpitt) || "";
+  const keep = !S._noKeep && S._keepV === v && VIEWS3.includes(v) ? $$("#root input, #root select").filter(e => kk(e) && e.id !== "ky" && e.type !== "file").map(e => [kk(e), e.value]) : null, foc = document.activeElement ? kk(document.activeElement) : "", sel = document.activeElement && document.activeElement.selectionStart;
+  S._noKeep = false; S._keepV = v;
   root.innerHTML = shell(fn());
+  if (keep) { const M = new Map(keep); $$("#root input, #root select").forEach(e => { const k = kk(e); if (k && M.has(k) && e.value !== M.get(k)) { if (e.tagName !== "SELECT" || [...e.options].some(o => o.value === M.get(k))) e.value = M.get(k); } }); if (foc) { const e = $$("#root input, #root select").find(x => kk(x) === foc); if (e) { e.focus(); try { if (sel != null && e.setSelectionRange) e.setSelectionRange(sel, sel); } catch (_) { } } } }
   bindCommon();
-  ({ nhap: bNhap, duyet: bDuyet, "san-luong": bSanLuong, "theo-ngay": bTheoNgay, "ky-luong": bKyLuong, "danh-muc": bDanhMuc, "lich-su": bLichSu, "dinh-muc-nc": () => { }, "sua-chua": () => { }, "nhien-lieu": () => { const b = $("#kv-xls"); if (b) b.onclick = kvXls; }, "noi-dung-khac": () => { } })[v]();
+  ({ nhap: bNhap, duyet: bDuyet, "san-luong": bSanLuong, "theo-ngay": bTheoNgay, "ky-luong": bKyLuong, "danh-muc": bDanhMuc, "lich-su": bLichSu, "dinh-muc-nc": () => { }, "sua-chua": () => { }, "nhien-lieu": () => { const b = $("#kv-xls"); if (b) b.onclick = kvXls; }, "noi-dung-khac": () => { }, "tong-quan": () => { }, "co-khi": bCoKhi, "lenh-sx": bLenhSX, kho: bKho, "phe-duyet": bPheDuyet, kpi: bKPI })[v]();
   resolveNames();
 }
-window.addEventListener("hashchange", () => { S._view = null; render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { S._view = null; S.opsEdit = null; render(); window.scrollTo(0, 0); });
+
+/* ================= V22.436 – TỔNG QUAN · CƠ KHÍ (LỆNH SỬA CHỮA) · XƯỞNG PE (LỆNH SẢN XUẤT) · KHO VẬT TƯ · PHÊ DUYỆT · BÁO CÁO & KPI =================
+   Dữ liệu: ops/<id> (gói ops__all trên máy chủ) gồm t = "wo" lệnh sửa chữa, "lsx" lệnh sản xuất PE, "kho" phiếu nhập / xuất / thu hồi kho.
+   Danh mục: config/thietbi (máy móc, thiết bị), config/vattu (vật tư kho) – Phòng PT&QLKCN sửa ở Danh mục. */
+const OST = { cho: ["cho", "Chờ duyệt"], dang: ["mute", "Đang thực hiện"], ntu: ["cho", "Chờ nghiệm thu"], xong: ["ok", "Hoàn thành"], tc: ["huy", "Từ chối"] };
+const oChip = st => { const s = OST[st] || ["mute", st || ""]; return `<span class="chip ${s[0]}"${st === "dang" ? ' style="background:#e0f2fe;color:#075985"' : ""}>${s[1]}</span>`; };
+const WO_BP = ["Đội xe", "Cơ khí", "Xưởng PE", "Nhà máy Bố Lá – Ly Tâm", "Nhà máy Cuaparis", "Trạm XLNT", "Khác"];
+const WO_MUC = ["Bình thường", "Cao", "Khẩn cấp"];
+const WO_LOAI = ["Sửa chữa", "Bảo dưỡng định kỳ", "Kiểm tra", "Gia công, chế tạo"];
+const LSX_CA = ["Ca 1", "Ca 2", "Ca 3", "Hành chính"];
+const KHO_L = { nhap: "Nhập kho", xuat: "Xuất kho", thuhoi: "Thu hồi về kho" };
+const opsOf = t => (S.ops || []).filter(o => o.t === t);
+const inKy = o => String(o.ngay || "").slice(0, 7) === S.ky;
+const isOpen = o => o.st === "cho" || o.st === "dang" || o.st === "ntu";
+const opsNum = (pre, t) => { const yymm = S.ky.slice(2, 4) + S.ky.slice(5, 7), re = new RegExp("^" + pre + "-" + yymm + "-(\\d+)$"); const n = opsOf(t).reduce((a, o) => { const m = String(o.ma || "").match(re); return m ? Math.max(a, +m[1]) : a; }, 0); return `${pre}-${yymm}-${String(n + 1).padStart(3, "0")}`; };
+const opsId = (t, ma) => t + "_" + String(ma).replace(/[^A-Za-z0-9-]/g, "") + "_" + Math.random().toString(36).slice(2, 6);
+const vtBy = ma => (S.vattu || []).find(v => v.ma === ma);
+const tbBy = ma => (S.thietbi || []).find(v => v.ma === ma);
+const staffName = ms => ((staffBy(ms) || {}).ten || ms || "");
+function objName(k) {   // đối tượng sửa chữa: "xe:25A" | "tb:MT01" | văn bản tự do
+  const s = String(k || ""); if (s.startsWith("xe:")) { const x = S.xe.find(v => v.ma === s.slice(3)); return "Xe " + s.slice(3) + (x && x.bs ? " (" + x.bs + ")" : ""); }
+  if (s.startsWith("tb:")) { const t = tbBy(s.slice(3)); return t ? t.ten + (t.ma ? " · " + t.ma : "") : s.slice(3); } return s;
+}
+function objOptions(sel) {
+  const tb = (S.thietbi || []).filter(t => t.ma || t.ten).map(t => [`tb:${t.ma || t.ten}`, `${t.ten}${t.ma ? " · " + t.ma : ""}${t.noi ? " – " + t.noi : ""}`]);
+  const xe = S.xe.map(x => [`xe:${x.ma}`, `Xe ${x.ma}${x.bs ? " · " + x.bs : ""}${x.loai ? " – " + x.loai : ""}`]);
+  const o = (v, t) => `<option value="${h(v)}" ${v === sel ? "selected" : ""}>${h(t)}</option>`;
+  return `<option value="">— Chọn xe hoặc thiết bị —</option>${tb.length ? `<optgroup label="Máy móc, thiết bị">${tb.map(x => o(...x)).join("")}</optgroup>` : ""}<optgroup label="Phương tiện">${xe.map(x => o(...x)).join("")}</optgroup>`;
+}
+/* tồn kho: tồn đầu (danh mục) + nhập + thu hồi − xuất, tất cả phiếu chưa hủy */
+function khoStock(kyLim) {
+  const M = {}; (S.vattu || []).forEach(v => { if (v.ma) M[v.ma] = { v, ton0: +v.ton0 || 0, nhap: 0, xuat: 0, nhapK: 0, xuatK: 0, gtNhapK: 0, gtXuatK: 0 }; });
+  opsOf("kho").filter(o => o.st !== "huy" && (!kyLim || String(o.ngay).slice(0, 7) <= kyLim)).forEach(o => {
+    const m = M[o.vt] || (M[o.vt] = { v: { ma: o.vt, ten: o.vtTen || o.vt, dvt: o.dvt || "" }, ton0: 0, nhap: 0, xuat: 0, nhapK: 0, xuatK: 0, gtNhapK: 0, gtXuatK: 0, lost: true });
+    const sl = +o.sl || 0, gt = sl * (+o.dg || +m.v.dg || 0), k = String(o.ngay).slice(0, 7) === S.ky;
+    if (o.loai === "xuat") { m.xuat += sl; if (k) { m.xuatK += sl; m.gtXuatK += gt; } } else { m.nhap += sl; if (k) { m.nhapK += sl; m.gtNhapK += gt; } }
+  });
+  return Object.values(M).map(m => Object.assign(m, { ton: m.ton0 + m.nhap - m.xuat, low: m.v.min !== "" && m.v.min != null && +m.v.min > 0 && (m.ton0 + m.nhap - m.xuat) < +m.v.min }));
+}
+/* chi phí 1 lệnh: vật tư xuất kho gắn mã lệnh + nhân công + gia công ngoài */
+function woCost(o) {
+  const vt = opsOf("kho").filter(k => k.st !== "huy" && k.lenh && k.lenh === o.ma && k.loai !== "nhap").reduce((a, k) => a + (k.loai === "xuat" ? 1 : -1) * (+k.sl || 0) * (+k.dg || +(vtBy(k.vt) || {}).dg || 0), 0);   // xuất cho lệnh cộng, thu hồi về kho trừ
+  return { vt: Math.round(vt), nc: +o.cpNc || 0, gc: +o.cpGc || 0, tong: Math.round(vt) + (+o.cpNc || 0) + (+o.cpGc || 0) };
+}
+function tbDue(t) {   // hạn bảo trì tiếp theo
+  if (!t.bt || !(+t.chuKy > 0)) return null; const d = new Date(t.bt + "T00:00:00"); d.setDate(d.getDate() + +t.chuKy);
+  const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"), today = todayISO(), soon = new Date(today + "T00:00:00"); soon.setDate(soon.getDate() + 7);
+  return { iso, st: iso < today ? "qua" : iso <= soon.toISOString().slice(0, 10) ? "sap" : "ok" };
+}
+const opsBanner = () => S.opsErr ? `<div class="banner bad blk"><b>Máy chủ PHR chưa có bảng dữ liệu cho chức năng này.</b> Phòng PT&QLKCN cập nhật Code.gs bản V22.436 vào Apps Script (Triển khai › Quản lý triển khai › Phiên bản mới) rồi tải lại. <span class="hint">(${h(S.opsErr)})</span></div>` : "";
+const canOps = () => canEnter() && !S.opsErr;
+async function opsSave(id, data, isNew) {
+  const ref = S.db.doc("ops/" + id);
+  if (isNew) return ref.set(Object.assign(data, { by: S.uid || "", at: nowISO(), hist: [histE("Tạo")] }));
+  const cur = (S.ops || []).find(o => o._id === id) || {}, d = Object.assign({}, data), act = d._act || "Sửa"; delete d._act;
+  return ref.update(Object.assign(d, { hist: (cur.hist || []).concat([histE(act)]).slice(-40) }));
+}
+async function opsAct(id, st, extra, act) {
+  try { const o = (S.ops || []).find(x => x._id === id) || {}, d = Object.assign({ st, _act: act }, extra || {}); if ((st === "dang" && o.st === "cho") || st === "tc") Object.assign(d, { duyetBy: S.uid || "", duyetAt: nowISO() }); if (st === "xong") Object.assign(d, { ntBy: S.uid || "", ntAt: nowISO() }); await opsSave(id, d, false); toast(act); }
+  catch (e) { toast("Không lưu được: " + (e.code || e.message), true); }
+}
+const fNum = v => (v === "" || v == null) ? "" : nm(v);
+const kpiBox = (t, v, i) => `<div class="kpi"><span>${t}</span><b>${v}</b>${i ? `<i>${i}</i>` : ""}</div>`;
+const fltSeg = (key, cur, list) => `<div class="seg" role="group">${list.map(([k, t, n]) => `<button type="button" data-flt="${key}:${k}" aria-pressed="${cur === k}">${t}${n != null ? ` <small>(${n})</small>` : ""}</button>`).join("")}</div>`;
+function bindOpsCommon(rerender) {
+  $$("[data-flt]").forEach(b => b.onclick = () => { const i = b.dataset.flt.indexOf(":"), k = b.dataset.flt.slice(0, i), v = b.dataset.flt.slice(i + 1); S["f_" + k] = v; rerender(); });
+  $$("[data-oact]").forEach(b => b.onclick = async () => {
+    const [act, id] = b.dataset.oact.split("|"), o = (S.ops || []).find(x => x._id === id); if (!o) return;
+    if (act === "duyet") { if (!canApprove()) return toast("Chỉ Phòng PT&QLKCN, Điều hành được duyệt", true); return opsAct(id, "dang", {}, "Đã duyệt – chuyển sang thực hiện"); }
+    if (act === "tuchoi") { if (!canApprove()) return toast("Chỉ Phòng PT&QLKCN, Điều hành được duyệt", true); const ly = prompt("Lý do từ chối:"); if (!ly) return; return opsAct(id, "tc", { lyDo: ly }, "Đã từ chối"); }
+    if (act === "nghiemthu") { if (!canApprove()) return toast("Chỉ Phòng PT&QLKCN, Điều hành được nghiệm thu", true);
+      await opsAct(id, "xong", {}, "Đã nghiệm thu – hoàn thành");
+      if (o.t === "wo" && String(o.dt || "").startsWith("tb:") && /bảo dưỡng|bảo trì/i.test(o.loai || "") && S.canEdit) { const ma = o.dt.slice(3), L = (S.thietbi || []).map(t => (t.ma || t.ten) === ma ? Object.assign({}, t, { bt: o.ngayXong || todayISO() }) : t); try { await S.db.doc("config/thietbi").set({ list: L }); toast("Đã cập nhật ngày bảo trì gần nhất của thiết bị"); } catch (_) { } }
+      return; }
+    if (act === "tralai") { if (!canApprove()) return; const ly = prompt("Lý do trả lại (chưa đạt nghiệm thu):"); if (!ly) return; return opsAct(id, "dang", { lyDo: ly }, "Trả lại – tiếp tục thực hiện"); }
+    if (act === "xoa") { if (!(canApprove() || o.by === S.uid) || (o.st !== "cho" && o.st !== "tc" && !S.canEdit)) return toast("Chỉ xóa được lệnh chờ duyệt / từ chối của mình", true); if (!confirm(`Xóa ${o.ma}?`)) return; try { await S.db.doc("ops/" + id).delete(); toast("Đã xóa " + o.ma); } catch (e) { toast("Không xóa được: " + (e.code || e.message), true); } return; }
+    if (act === "sua" || act === "xong" || act === "kq") { S.opsEdit = { id, mode: act }; S._noKeep = true; rerender(); const f = $("#op-form"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  });
+  const cx = $("#op-cancel"); if (cx) cx.onclick = () => { S.opsEdit = null; S._noKeep = true; rerender(); };
+}
+function actBtns(o) {
+  const b = (a, t, cls) => `<button class="btn sm ${cls || ""}" data-oact="${a}|${h(o._id)}">${t}</button>`, ap = canApprove(), mine = o.by === S.uid, ed = canOps();
+  const L = [];
+  if (o.st === "cho") { if (ap) L.push(b("duyet", "Duyệt", "pri"), b("tuchoi", "Từ chối", "ghost danger")); if (ed && (ap || mine)) L.push(b("sua", "Sửa", "ghost")); }
+  if (o.st === "dang" && ed) L.push(b(o.t === "lsx" ? "kq" : "xong", o.t === "lsx" ? "Cập nhật kết quả" : "Báo hoàn thành", "acc"));
+  if (o.st === "ntu") { if (ap) L.push(b("nghiemthu", "Nghiệm thu", "pri"), b("tralai", "Trả lại", "ghost danger")); if (ed) L.push(b(o.t === "lsx" ? "kq" : "xong", "Sửa kết quả", "ghost")); }
+  if ((o.st === "cho" || o.st === "tc") && ed && (ap || mine)) L.push(b("xoa", "Xóa", "ghost danger"));
+  return `<div class="row" style="gap:4px;flex-wrap:nowrap">${L.join("")}</div>`;
+}
+const histLine = o => `<span class="hint">${h(o.ma)} · lập ${tm(o.at)} ${U(o.by)}${o.duyetAt ? ` · ${o.st === "tc" ? "từ chối" : "duyệt"} ${tm(o.duyetAt)} ${U(o.duyetBy)}` : ""}${o.ntAt ? ` · nghiệm thu ${tm(o.ntAt)} ${U(o.ntBy)}` : ""}${o.lyDo ? ` · <b>${h(o.lyDo)}</b>` : ""}</span>`;
+
+/* ---------------- CƠ KHÍ: LỆNH SỬA CHỮA ---------------- */
+function woForm() {
+  const E = S.opsEdit && (S.ops || []).find(o => o._id === S.opsEdit.id && o.t === "wo"), md = E ? S.opsEdit.mode : "new", o = E || {};
+  const dis = canOps() ? "" : "disabled", ck = S.staff.filter(s => s.tt !== "Nghỉ").sort((a, b) => (a.to === "CK" ? 0 : 1) - (b.to === "CK" ? 0 : 1));
+  if (md === "xong") return `<div class="card" id="op-form" style="border-color:#7dd3c0"><h2>Báo hoàn thành ${h(o.ma)} <small>${h(objName(o.dt))} · ${h(o.nd)}</small></h2>
+    <div class="grid g4"><label class="field"><span>Ngày hoàn thành</span><input type="date" id="wo-nx" value="${h(o.ngayXong || kyDefaultDate())}"></label><label class="field"><span>Số công thực hiện</span><input id="wo-cong" type="number" step="any" value="${h(o.cong ?? "")}"></label>
+    <label class="field"><span>Chi phí nhân công (đ)</span><input id="wo-nc" type="number" step="any" value="${h(o.cpNc ?? "")}" placeholder="để trống = công × ${nm(dmOf(S.cfg).k.ncDg)}"></label><label class="field"><span>Gia công bên ngoài (đ)</span><input id="wo-gc" type="number" step="any" value="${h(o.cpGc ?? "")}"></label>
+    ${String(o.dt || "").startsWith("xe:") ? `<label class="field"><span>Số ngày xe dừng do hư hỏng</span><input id="wo-dung" type="number" step="any" value="${h(o.dung ?? "")}"></label>` : ""}
+    <label class="field" style="grid-column:span 3"><span>Kết quả, vật tư thay thế</span><input id="wo-kq" value="${h(o.kq || "")}"></label></div>
+    <p class="hint">Vật tư lấy từ kho cho lệnh này: lập phiếu <b>Xuất kho</b> ở mục Kho vật tư, chọn “Lệnh liên quan” = ${h(o.ma)} – chi phí vật tư tự cộng vào lệnh (hiện ${nm(woCost(o).vt)} đ).</p>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="wo-done">Gửi nghiệm thu</button><button class="btn ghost" id="op-cancel">Hủy</button></div></div>`;
+  return `<div class="card" id="op-form"><h2>${E ? "Sửa lệnh " + h(o.ma) : "＋ Tạo yêu cầu / lệnh sửa chữa"} <small>${canApprove() ? "Phòng PT&QLKCN, Điều hành tạo lệnh được duyệt ngay" : "lệnh ở trạng thái chờ duyệt"}</small></h2>
+    <div class="grid g4">
+      <label class="field"><span>Ngày yêu cầu</span><input type="date" id="wo-ngay" value="${h(o.ngay || kyDefaultDate())}" ${dis}></label>
+      <label class="field"><span>Loại công việc</span><select id="wo-loai" ${dis}>${WO_LOAI.map(x => `<option ${x === o.loai ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="field"><span>Bộ phận / nơi sửa chữa</span><select id="wo-bp" ${dis}>${WO_BP.map(x => `<option ${x === (o.bp || "Đội xe") ? "selected" : ""}>${h(x)}</option>`).join("")}</select></label>
+      <label class="field"><span>Mức độ</span><select id="wo-muc" ${dis}>${WO_MUC.map(x => `<option ${x === o.muc ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="field" style="grid-column:span 2"><span>Xe / thiết bị</span><select id="wo-dt" ${dis}>${objOptions(o.dt || "")}</select></label>
+      <label class="field" style="grid-column:span 2"><span>Nội dung công việc</span><input id="wo-nd" value="${h(o.nd || "")}" ${dis} placeholder="VD: Thay bạc đạn cầu sau, bảo dưỡng động cơ…"></label>
+      <label class="field"><span>Người phụ trách</span><select id="wo-pt" ${dis}><option value="">—</option>${ck.map(s => `<option value="${h(s.ms)}" ${s.ms === o.pt ? "selected" : ""}>${h(s.ten)} · ${h(s.ms)}${s.to === "CK" ? " (cơ khí)" : ""}</option>`).join("")}</select></label>
+      <label class="field"><span>Hạn hoàn thành</span><input type="date" id="wo-han" value="${h(o.han || "")}" ${dis}></label>
+      <label class="field"><span>Đơn vị / người yêu cầu</span><input id="wo-yc" value="${h(o.yc || "")}" ${dis}></label>
+      <label class="field"><span>Dự toán (đ)</span><input id="wo-dt2" type="number" step="any" value="${h(o.duToan ?? "")}" ${dis}></label>
+    </div><div class="row" style="margin-top:10px"><button class="btn pri" id="wo-save" ${dis}>${E ? "Lưu thay đổi" : "Tạo lệnh"}</button>${E ? `<button class="btn ghost" id="op-cancel">Hủy</button>` : ""}<span class="hint" style="margin-left:auto">Mã lệnh tự đặt: ${h(o.ma || opsNum("SC", "wo"))}</span></div></div>`;
+}
+function vCoKhi() {
+  const all = opsOf("wo"), f = S.f_wo || "mo", k = S.f_wok || "ky", q = (S.f_woq || "").toLowerCase();
+  const scope = all.filter(o => k === "all" || inKy(o) || isOpen(o));
+  const cnt = st => scope.filter(o => o.st === st).length;
+  const rows = scope.filter(o => f === "all" ? true : f === "mo" ? isOpen(o) : o.st === f).filter(o => !q || (o.ma + " " + o.nd + " " + objName(o.dt) + " " + staffName(o.pt)).toLowerCase().includes(q)).sort((a, b) => String(b.ngay).localeCompare(String(a.ngay)) || String(b.ma).localeCompare(String(a.ma)));
+  const kyO = all.filter(inKy), cp = kyO.filter(o => o.st !== "tc").reduce((a, o) => a + woCost(o).tong, 0), today = todayISO();
+  const due = (S.thietbi || []).map(t => ({ t, d: tbDue(t) })).filter(x => x.d && x.d.st !== "ok");
+  const tr = o => { const c = woCost(o), late = o.han && o.han < today && isOpen(o); return `<tr><td class="mono"><b>${h(o.ma)}</b></td><td>${dmy(o.ngay)}</td><td>${h(o.loai || "")}<br><span class="hint">${h(o.bp || "")}</span></td><td>${h(objName(o.dt))}</td><td style="min-width:200px">${h(o.nd)}${o.kq ? `<br><span class="hint">KQ: ${h(o.kq)}</span>` : ""}${o.lyDo ? `<br><span class="hint" style="color:var(--bad)">${h(o.lyDo)}</span>` : ""}</td><td>${h(staffName(o.pt))}</td><td>${o.han ? `<span${late ? ' style="color:var(--bad);font-weight:700"' : ""}>${dmy(o.han)}${late ? " ⚠" : ""}</span>` : ""}</td><td>${o.muc && o.muc !== "Bình thường" ? `<span class="chip ${o.muc === "Khẩn cấp" ? "huy" : "cho"}">${h(o.muc)}</span>` : "Bình thường"}</td><td class="r num" title="Vật tư ${nm(c.vt)} · nhân công ${nm(c.nc)} · gia công ${nm(c.gc)}">${c.tong ? nm(c.tong) : ""}</td><td>${oChip(o.st)}</td><td>${actBtns(o)}</td></tr><tr class="sub"><td colspan="11" style="padding-top:0;border-top:0">${histLine(o)}</td></tr>`; };
+  const byBP = {}; kyO.filter(o => o.st === "xong" || o.st === "ntu" || o.st === "dang").forEach(o => { const g = o.bp === "Xưởng PE" ? "Xưởng PE" : /Nhà máy|XLNT/.test(o.bp || "") ? "Hỗ trợ nhà máy, XLNT" : "Đội xe – Cơ khí", c = woCost(o), x = byBP[g] = byBP[g] || { n: 0, vt: 0, nc: 0, gc: 0, cong: 0 }; x.n++; x.vt += c.vt; x.nc += c.nc; x.gc += c.gc; x.cong += +o.cong || 0; });
+  const dx = byBP["Đội xe – Cơ khí"];
+  return topbar("Cơ khí · Lệnh sửa chữa", S.downloads ? `<button class="btn" id="wo-xls">⇩ Excel</button>` : "") + opsBanner() + `
+  <div class="kpis">${kpiBox("Lệnh trong tháng", kyO.length, `${kyO.filter(o => o.st === "xong").length} hoàn thành`)}${kpiBox("Chờ duyệt", all.filter(o => o.st === "cho").length)}${kpiBox("Đang thực hiện", all.filter(o => o.st === "dang").length, `${all.filter(o => o.st === "dang" && o.han && o.han < today).length} quá hạn`)}${kpiBox("Chờ nghiệm thu", all.filter(o => o.st === "ntu").length)}${kpiBox("Chi phí tháng (đ)", nm(cp), "vật tư + nhân công + gia công")}${kpiBox("Thiết bị đến hạn bảo trì", due.length)}</div>
+  ${canOps() || S.opsEdit ? woForm() : ""}
+  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:10px">${fltSeg("wo", f, [["mo", "Đang mở", scope.filter(isOpen).length], ["cho", "Chờ duyệt", cnt("cho")], ["dang", "Đang thực hiện", cnt("dang")], ["ntu", "Chờ nghiệm thu", cnt("ntu")], ["xong", "Hoàn thành", cnt("xong")], ["tc", "Từ chối", cnt("tc")], ["all", "Tất cả", scope.length]])}
+    <div class="row">${fltSeg("wok", k, [["ky", `Tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)}`], ["all", "Mọi tháng"]])}<input id="wo-q" placeholder="Tìm mã, nội dung, xe…" value="${h(S.f_woq || "")}" style="max-width:220px"></div></div>
+    <div class="tw"><table class="t"><thead><tr><th>Mã lệnh</th><th>Ngày</th><th>Loại / nơi</th><th>Xe, thiết bị</th><th>Nội dung</th><th>Phụ trách</th><th>Hạn</th><th>Mức độ</th><th class="r">Chi phí (đ)</th><th>Trạng thái</th><th></th></tr></thead><tbody>${rows.length ? rows.map(tr).join("") : `<tr><td colspan="11" class="hint" style="text-align:center;padding:18px">Không có lệnh</td></tr>`}</tbody></table></div></div>
+  <div class="grid g2" style="margin-top:14px">
+  <div class="card"><h2>Tổng hợp chi phí sửa chữa tháng ${S.ky.slice(5)} <small>lệnh đang thực hiện, chờ nghiệm thu, hoàn thành</small></h2><div class="tw"><table class="t"><thead><tr><th>Nhóm</th><th class="r">Lệnh</th><th class="r">Công</th><th class="r">Vật tư</th><th class="r">Nhân công</th><th class="r">Gia công ngoài</th><th class="r">Cộng</th></tr></thead><tbody>
+    ${Object.entries(byBP).map(([g, x]) => `<tr><td>${h(g)}</td><td class="r num">${x.n}</td><td class="r num">${f2(x.cong)}</td><td class="r num">${nm(x.vt)}</td><td class="r num">${nm(x.nc)}</td><td class="r num">${nm(x.gc)}</td><td class="r num"><b>${nm(x.vt + x.nc + x.gc)}</b></td></tr>`).join("") || `<tr><td colspan="7" class="hint">Chưa có chi phí</td></tr>`}</tbody></table></div>
+    ${dx && S.canEdit && !locked() ? `<div class="row" style="margin-top:10px"><button class="btn sm acc" id="wo-sctx">Đưa vào số thực hiện SCTX Đội xe tháng ${S.ky.slice(5)}</button><span class="hint">ghi đè vật tư ${nm(dx.vt)} · nhân công ${nm(dx.nc)} · gia công ${nm(dx.gc)} đ ở Tham số tính lương (BBNT mục B.III)</span></div>` : ""}</div>
+  <div class="card"><h2>Máy móc, thiết bị <small>${(S.thietbi || []).length} thiết bị · sửa ở Danh mục › Máy móc, thiết bị</small></h2><div class="tw"><table class="t"><thead><tr><th>Mã</th><th>Tên thiết bị</th><th>Nơi sử dụng</th><th>Bảo trì gần nhất</th><th>Hạn kế tiếp</th><th class="r">Lệnh</th></tr></thead><tbody>
+    ${(S.thietbi || []).map(t => { const d = tbDue(t), n = all.filter(o => o.dt === "tb:" + (t.ma || t.ten)).length; return `<tr><td class="mono">${h(t.ma || "")}</td><td>${h(t.ten || "")}</td><td>${h(t.noi || "")}</td><td>${dmy(t.bt)}</td><td>${d ? `<span class="chip ${d.st === "qua" ? "huy" : d.st === "sap" ? "cho" : "ok"}">${dmy(d.iso)}${d.st === "qua" ? " · quá hạn" : d.st === "sap" ? " · sắp đến" : ""}</span>` : `<span class="hint">chưa khai chu kỳ</span>`}</td><td class="r num">${n || ""}</td></tr>`; }).join("") || `<tr><td colspan="6" class="hint">Chưa có danh mục thiết bị${S.canEdit ? ` – <a href="#danh-muc" data-dmgo="thietbi">thêm ở Danh mục</a>` : ""}</td></tr>`}</tbody></table></div></div></div>`;
+}
+function bCoKhi() {
+  const re = () => render();
+  bindOpsCommon(re);
+  const q = $("#wo-q"); if (q) q.oninput = () => { S.f_woq = q.value; clearTimeout(S._qt); S._qt = setTimeout(() => { const p = q.selectionStart; render(); const q2 = $("#wo-q"); if (q2) { q2.focus(); q2.setSelectionRange(p, p); } }, 300); };
+  const sv = $("#wo-save"); if (sv) sv.onclick = async () => {
+    if (!canOps()) return toast("Tài khoản chỉ có quyền xem", true);
+    const E = S.opsEdit && (S.ops || []).find(o => o._id === S.opsEdit.id), d = { ngay: $("#wo-ngay").value, loai: $("#wo-loai").value, bp: $("#wo-bp").value, muc: $("#wo-muc").value, dt: $("#wo-dt").value, nd: $("#wo-nd").value.trim(), pt: $("#wo-pt").value, han: $("#wo-han").value, yc: $("#wo-yc").value.trim(), duToan: $("#wo-dt2").value === "" ? "" : +$("#wo-dt2").value };
+    if (!d.ngay || !d.nd) return toast("Nhập ngày và nội dung công việc", true);
+    if (d.han && d.han < d.ngay) return toast("Hạn hoàn thành trước ngày yêu cầu", true);
+    sv.disabled = true;
+    try {
+      if (E) { await opsSave(E._id, Object.assign(d, { _act: "Sửa lệnh" }), false); toast("Đã lưu " + E.ma); }
+      else { const ma = opsNum("SC", "wo"), st = canApprove() ? "dang" : "cho"; await opsSave(opsId("wo", ma), Object.assign(d, { t: "wo", ma, st }, st === "dang" ? { duyetBy: S.uid || "", duyetAt: nowISO() } : {}), true); toast(`Đã tạo ${ma}` + (st === "cho" ? " – chờ duyệt" : "")); }
+      S.opsEdit = null; S._noKeep = true; render();
+    } catch (e) { toast("Không lưu được: " + (e.code || e.message), true); sv.disabled = false; }
+  };
+  const dn = $("#wo-done"); if (dn) dn.onclick = async () => {
+    const o = (S.ops || []).find(x => x._id === S.opsEdit.id); if (!o) return;
+    const cong = $("#wo-cong").value === "" ? "" : +$("#wo-cong").value, ncv = $("#wo-nc").value;
+    const d = { ngayXong: $("#wo-nx").value, cong, cpNc: ncv === "" ? (cong ? Math.round(cong * (+dmOf(S.cfg).k.ncDg || 0)) : 0) : +ncv, cpGc: +$("#wo-gc").value || 0, kq: $("#wo-kq").value.trim(), st: "ntu", _act: "Báo hoàn thành" };
+    const dg = $("#wo-dung"); if (dg) d.dung = dg.value === "" ? "" : +dg.value;
+    try { await opsSave(o._id, d, false); toast(`Đã gửi nghiệm thu ${o.ma}`); S.opsEdit = null; S._noKeep = true; render(); } catch (e) { toast("Không lưu được: " + (e.code || e.message), true); }
+  };
+  const sc = $("#wo-sctx"); if (sc) sc.onclick = async () => {
+    const x = {}; opsOf("wo").filter(inKy).filter(o => ["dang", "ntu", "xong"].includes(o.st) && o.bp !== "Xưởng PE" && !/Nhà máy|XLNT/.test(o.bp || "")).forEach(o => { const c = woCost(o); x.vt = (x.vt || 0) + c.vt; x.nc = (x.nc || 0) + c.nc; x.gc = (x.gc || 0) + c.gc; });
+    if (!confirm(`Ghi vào số thực hiện sửa chữa thường xuyên Đội xe tháng ${S.ky.slice(5)}:\nVật tư ${nm(x.vt || 0)} · Nhân công ${nm(x.nc || 0)} · Gia công ngoài ${nm(x.gc || 0)} đ?`)) return;
+    try { const base = Object.assign({ nc: 0, vt: 0, gc: 0, kh: 0, lkth: 0, lkkhoan: 0 }, perEff().sctx || {}), sctx = Object.assign(base, { vt: x.vt || 0, nc: x.nc || 0, gc: x.gc || 0 }), ref = S.db.doc("periods/" + S.ky);
+      if (S.period) await ref.update({ sctx }); else await ref.set({ ky: S.ky, sctx }); toast("Đã cập nhật số thực hiện SCTX tháng " + S.ky.slice(5)); } catch (e) { toast("Không lưu được: " + (e.code || e.message), true); }
+  };
+  const xl = $("#wo-xls"); if (xl) xl.onclick = () => opsXls("wo");
+  $$("[data-dmgo]").forEach(a => a.onclick = () => { S.dm = a.dataset.dmgo; });
+}
+
+/* ---------------- XƯỞNG PE: LỆNH SẢN XUẤT ---------------- */
+function peSlOf(ngay, sp) { return (S.pe || []).filter(e => e.st !== "huy" && e.ngay === ngay && e.sp === sp).reduce((a, e) => a + (+e.kg || 0), 0); }
+function lsxForm() {
+  const E = S.opsEdit && (S.ops || []).find(o => o._id === S.opsEdit.id && o.t === "lsx"), md = E ? S.opsEdit.mode : "new", o = E || {}, dis = canOps() ? "" : "disabled";
+  const sps = (S.cfg.sp || []), spName = ma => ((sps.find(s => s.ma === ma) || {}).ten || ma || "");
+  if (md === "kq") { const sl = peSlOf(o.ngay, o.sp); return `<div class="card" id="op-form" style="border-color:#7dd3c0"><h2>Kết quả sản xuất ${h(o.ma)} <small>${dmy(o.ngay)} · ${h(o.ca || "")} · ${h(spName(o.sp))} · kế hoạch ${nm(o.kh)} kg</small></h2>
+    <div class="grid g4"><label class="field"><span>Thành phẩm đạt (kg)</span><input id="ls-tt" type="number" step="any" value="${h(o.tt ?? "")}"></label><label class="field"><span>Phế phẩm (kg)</span><input id="ls-pp" type="number" step="any" value="${h(o.pp ?? "")}"></label>
+    <label class="field"><span>Nguyên liệu tiêu hao (kg)</span><input id="ls-nl" type="number" step="any" value="${h(o.nl ?? "")}"></label><label class="field"><span>Điện tiêu thụ (kWh)</span><input id="ls-kwh" type="number" step="any" value="${h(o.kwh ?? "")}"></label>
+    <label class="field" style="grid-column:span 4"><span>Ghi chú chất lượng, sự cố</span><input id="ls-gc" value="${h(o.gcKq || "")}"></label></div>
+    <div class="row" style="margin-top:10px">${sl ? `<button class="btn sm" id="ls-fill">Lấy sản lượng đã nhập ngày ${dmy(o.ngay)}: ${nm(sl)} kg</button>` : `<span class="hint">Chưa có sản lượng PE nhập cho sản phẩm này ngày ${dmy(o.ngay)}</span>`}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="ls-kqsave">Lưu kết quả</button><button class="btn pri" id="ls-done">Lưu & gửi nghiệm thu</button><button class="btn ghost" id="op-cancel">Hủy</button></div></div>`; }
+  const pe = S.staff.filter(s => s.to === "PE" && s.tt !== "Nghỉ"), mays = (S.thietbi || []).filter(t => /PE/i.test(t.noi || "") || /PE|thổi|in|cắt/i.test(t.ten || ""));
+  return `<div class="card" id="op-form"><h2>${E ? "Sửa lệnh " + h(o.ma) : "＋ Tạo lệnh sản xuất"} <small>${canApprove() ? "lệnh do Phòng PT&QLKCN, Điều hành tạo được duyệt ngay" : "lệnh ở trạng thái chờ duyệt"}</small></h2>
+    <div class="grid g4"><label class="field"><span>Ngày sản xuất</span><input type="date" id="ls-ngay" value="${h(o.ngay || kyDefaultDate())}" ${dis}></label>
+    <label class="field"><span>Ca</span><select id="ls-ca" ${dis}>${LSX_CA.map(x => `<option ${x === o.ca ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+    <label class="field" style="grid-column:span 2"><span>Sản phẩm</span><select id="ls-sp" ${dis}>${sps.map(s => `<option value="${h(s.ma)}" ${s.ma === o.sp ? "selected" : ""}>${h(s.ten)} · ${h(s.ma)}</option>`).join("")}</select></label>
+    <label class="field"><span>Kế hoạch (kg)</span><input id="ls-kh" type="number" step="any" value="${h(o.kh ?? "")}" ${dis}></label>
+    <label class="field"><span>Máy sản xuất</span><select id="ls-may" ${dis}><option value="">—</option>${mays.map(t => `<option value="${h(t.ma || t.ten)}" ${(t.ma || t.ten) === o.may ? "selected" : ""}>${h(t.ten)}</option>`).join("")}</select></label>
+    <label class="field"><span>Phụ trách ca</span><select id="ls-pt" ${dis}><option value="">—</option>${pe.map(s => `<option value="${h(s.ms)}" ${s.ms === o.pt ? "selected" : ""}>${h(s.ten)}</option>`).join("")}</select></label>
+    <label class="field"><span>Ghi chú</span><input id="ls-note" value="${h(o.note || "")}" ${dis}></label></div>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="ls-save" ${dis}>${E ? "Lưu thay đổi" : "Tạo lệnh"}</button>${E ? `<button class="btn ghost" id="op-cancel">Hủy</button>` : ""}<span class="hint" style="margin-left:auto">Mã lệnh tự đặt: ${h(o.ma || opsNum("PE", "lsx"))}</span></div></div>`;
+}
+function vLenhSX() {
+  const all = opsOf("lsx"), f = S.f_ls || "mo", k = S.f_lsk || "ky", sps = S.cfg.sp || [], spName = ma => ((sps.find(s => s.ma === ma) || {}).ten || ma || "");
+  const scope = all.filter(o => k === "all" || inKy(o) || isOpen(o)), cnt = st => scope.filter(o => o.st === st).length;
+  const rows = scope.filter(o => f === "all" ? true : f === "mo" ? isOpen(o) : o.st === f).sort((a, b) => String(b.ngay).localeCompare(String(a.ngay)) || String(b.ma).localeCompare(String(a.ma)));
+  const kyO = all.filter(inKy).filter(o => o.st !== "tc"), KH = kyO.reduce((a, o) => a + (+o.kh || 0), 0), TT = kyO.reduce((a, o) => a + (+o.tt || 0), 0), PP = kyO.reduce((a, o) => a + (+o.pp || 0), 0);
+  const R = getR(), okKg = R ? R.okPe.reduce((a, e) => a + (+e.kg || 0), 0) : 0;
+  const bySp = {}; kyO.forEach(o => { const x = bySp[o.sp] = bySp[o.sp] || { kh: 0, tt: 0, pp: 0, nl: 0, n: 0 }; x.kh += +o.kh || 0; x.tt += +o.tt || 0; x.pp += +o.pp || 0; x.nl += +o.nl || 0; x.n++; });
+  const okBySp = {}; (R ? R.okPe : []).forEach(e => { okBySp[e.sp] = (okBySp[e.sp] || 0) + (+e.kg || 0); });
+  const pct = (a, b) => b ? f2(a / b * 100) + "%" : "–";
+  const tr = o => `<tr><td class="mono"><b>${h(o.ma)}</b></td><td>${dmy(o.ngay)}</td><td>${h(o.ca || "")}</td><td>${h(spName(o.sp))}</td><td class="r num">${fNum(o.kh)}</td><td class="r num">${fNum(o.tt)}</td><td class="r num">${fNum(o.pp)}</td><td class="r num">${fNum(o.nl)}</td><td class="r">${o.kh && o.tt != null && o.tt !== "" ? `<span class="chip ${o.tt / o.kh >= 1 ? "ok" : o.tt / o.kh >= 0.9 ? "cho" : "huy"}">${pct(o.tt, o.kh)}</span>` : ""}</td><td>${h(staffName(o.pt))}</td><td>${oChip(o.st)}</td><td>${actBtns(o)}</td></tr><tr class="sub"><td colspan="12" style="padding-top:0;border-top:0">${histLine(o)}${o.gcKq ? ` · <span class="hint">${h(o.gcKq)}</span>` : ""}</td></tr>`;
+  return topbar("Xưởng PE · Lệnh sản xuất", S.downloads ? `<button class="btn" id="ls-xls">⇩ Excel</button>` : "") + opsBanner() + `
+  <div class="kpis">${kpiBox("Lệnh trong tháng", kyO.length, `${kyO.filter(o => o.st === "xong").length} đã nghiệm thu`)}${kpiBox("Kế hoạch (kg)", nm(KH))}${kpiBox("Thực tế đạt (kg)", nm(TT), "hoàn thành " + pct(TT, KH))}${kpiBox("Phế phẩm (kg)", nm(PP), "tỷ lệ " + pct(PP, TT + PP))}${kpiBox("Sản lượng nhập kho đã xác nhận", nm(okKg), "kg – từ Nhập liệu (tính lương)")}${kpiBox("Chờ duyệt / nghiệm thu", all.filter(o => o.st === "cho").length + " / " + all.filter(o => o.st === "ntu").length)}</div>
+  ${canOps() || S.opsEdit ? lsxForm() : ""}
+  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:10px">${fltSeg("ls", f, [["mo", "Đang mở", scope.filter(isOpen).length], ["cho", "Chờ duyệt", cnt("cho")], ["dang", "Đang sản xuất", cnt("dang")], ["ntu", "Chờ nghiệm thu", cnt("ntu")], ["xong", "Hoàn thành", cnt("xong")], ["tc", "Từ chối", cnt("tc")], ["all", "Tất cả", scope.length]])}${fltSeg("lsk", k, [["ky", `Tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)}`], ["all", "Mọi tháng"]])}</div>
+    <div class="tw"><table class="t"><thead><tr><th>Mã lệnh</th><th>Ngày</th><th>Ca</th><th>Sản phẩm</th><th class="r">Kế hoạch (kg)</th><th class="r">Thực tế (kg)</th><th class="r">Phế phẩm (kg)</th><th class="r">NL tiêu hao (kg)</th><th class="r">Hoàn thành</th><th>Phụ trách</th><th>Trạng thái</th><th></th></tr></thead><tbody>${rows.length ? rows.map(tr).join("") : `<tr><td colspan="12" class="hint" style="text-align:center;padding:18px">Không có lệnh</td></tr>`}</tbody></table></div></div>
+  <div class="card" style="margin-top:14px"><h2>Đối chiếu theo sản phẩm – tháng ${S.ky.slice(5)} <small>lệnh sản xuất so với sản lượng nhập kho đã xác nhận (dùng tính lương)</small></h2><div class="tw"><table class="t"><thead><tr><th>Sản phẩm</th><th class="r">Lệnh</th><th class="r">Kế hoạch</th><th class="r">Thực tế theo lệnh</th><th class="r">Phế phẩm</th><th class="r">Tỷ lệ phế phẩm</th><th class="r">NL tiêu hao</th><th class="r">kg NL / kg TP</th><th class="r">Nhập kho đã xác nhận</th><th class="r">Chênh lệch</th></tr></thead><tbody>
+  ${[...new Set(Object.keys(bySp).concat(Object.keys(okBySp)))].map(sp => { const x = bySp[sp] || { kh: 0, tt: 0, pp: 0, nl: 0, n: 0 }, ok = okBySp[sp] || 0, cl = x.tt - ok; return `<tr><td>${h(spName(sp))}</td><td class="r num">${x.n || ""}</td><td class="r num">${nm(x.kh)}</td><td class="r num">${nm(x.tt)}</td><td class="r num">${nm(x.pp)}</td><td class="r">${pct(x.pp, x.tt + x.pp)}</td><td class="r num">${nm(x.nl)}</td><td class="r num">${x.tt && x.nl ? f4(x.nl / x.tt) : ""}</td><td class="r num">${nm(ok)}</td><td class="r num"${Math.abs(cl) > 0.5 ? ' style="color:var(--warn);font-weight:700"' : ""}>${Math.abs(cl) > 0.5 ? nm(cl) : "✓"}</td></tr>`; }).join("") || `<tr><td colspan="10" class="hint">Chưa có dữ liệu tháng này</td></tr>`}</tbody></table></div>
+  <p class="hint">Lương sản phẩm Xưởng PE vẫn tính theo sản lượng nhập kho đã xác nhận ở Nhập liệu. Cột “Chênh lệch” giúp phát hiện sản lượng chưa nhập hoặc nhập sai so với lệnh sản xuất.</p></div>`;
+}
+function bLenhSX() {
+  bindOpsCommon(() => render());
+  const sv = $("#ls-save"); if (sv) sv.onclick = async () => {
+    if (!canOps()) return toast("Tài khoản chỉ có quyền xem", true);
+    const E = S.opsEdit && (S.ops || []).find(o => o._id === S.opsEdit.id), sp = $("#ls-sp").value, d = { ngay: $("#ls-ngay").value, ca: $("#ls-ca").value, sp, spTen: ((S.cfg.sp || []).find(s => s.ma === sp) || {}).ten || "", kh: +$("#ls-kh").value || 0, may: $("#ls-may").value, pt: $("#ls-pt").value, note: $("#ls-note").value.trim() };
+    if (!d.ngay || !d.sp || !(d.kh > 0)) return toast("Nhập ngày, sản phẩm và kế hoạch (kg)", true);
+    sv.disabled = true;
+    try {
+      if (E) { await opsSave(E._id, Object.assign(d, { _act: "Sửa lệnh" }), false); toast("Đã lưu " + E.ma); }
+      else { const ma = opsNum("PE", "lsx"), st = canApprove() ? "dang" : "cho"; await opsSave(opsId("lsx", ma), Object.assign(d, { t: "lsx", ma, st }, st === "dang" ? { duyetBy: S.uid || "", duyetAt: nowISO() } : {}), true); toast(`Đã tạo ${ma}` + (st === "cho" ? " – chờ duyệt" : "")); }
+      S.opsEdit = null; S._noKeep = true; render();
+    } catch (e) { toast("Không lưu được: " + (e.code || e.message), true); sv.disabled = false; }
+  };
+  const rd = () => { const n = id => $(id).value === "" ? "" : +$(id).value; return { tt: n("#ls-tt"), pp: n("#ls-pp"), nl: n("#ls-nl"), kwh: n("#ls-kwh"), gcKq: $("#ls-gc").value.trim() }; };
+  const fl = $("#ls-fill"); if (fl) fl.onclick = () => { const o = (S.ops || []).find(x => x._id === S.opsEdit.id); $("#ls-tt").value = peSlOf(o.ngay, o.sp); };
+  const ks = $("#ls-kqsave"); if (ks) ks.onclick = async () => { const o = (S.ops || []).find(x => x._id === S.opsEdit.id); try { await opsSave(o._id, Object.assign(rd(), { _act: "Cập nhật kết quả" }), false); toast("Đã lưu kết quả " + o.ma); S.opsEdit = null; S._noKeep = true; render(); } catch (e) { toast("Không lưu được: " + (e.code || e.message), true); } };
+  const dn = $("#ls-done"); if (dn) dn.onclick = async () => { const o = (S.ops || []).find(x => x._id === S.opsEdit.id), d = rd(); if (d.tt === "") return toast("Nhập thành phẩm đạt (kg)", true); try { await opsSave(o._id, Object.assign(d, { st: "ntu", _act: "Báo hoàn thành" }), false); toast("Đã gửi nghiệm thu " + o.ma); S.opsEdit = null; S._noKeep = true; render(); } catch (e) { toast("Không lưu được: " + (e.code || e.message), true); } };
+  const xl = $("#ls-xls"); if (xl) xl.onclick = () => opsXls("lsx");
+}
+
+/* ---------------- KHO VẬT TƯ ---------------- */
+function vKho() {
+  const ST = khoStock(), dis = canOps() ? "" : "disabled", k = S.f_khk || "ky", q = (S.f_khq || "").toLowerCase(), grp = S.f_khg || "";
+  const gtTon = ST.reduce((a, m) => a + Math.max(0, m.ton) * (+m.v.dg || 0), 0), low = ST.filter(m => m.low);
+  const gtN = ST.reduce((a, m) => a + m.gtNhapK, 0), gtX = ST.reduce((a, m) => a + m.gtXuatK, 0);
+  const groups = [...new Set((S.vattu || []).map(v => v.nhom).filter(Boolean))];
+  const openL = (S.ops || []).filter(o => (o.t === "wo" || o.t === "lsx") && (isOpen(o) || inKy(o)) && o.st !== "tc").sort((a, b) => String(b.ma).localeCompare(String(a.ma)));
+  const tx = opsOf("kho").filter(o => k === "all" || inKy(o)).filter(o => !q || ((o.ma || "") + " " + ((vtBy(o.vt) || {}).ten || o.vtTen || "") + " " + (o.lenh || "") + " " + (o.nguoi || "")).toLowerCase().includes(q)).sort((a, b) => String(b.ngay).localeCompare(String(a.ngay)) || String(b.at).localeCompare(String(a.at)));
+  const stRows = ST.filter(m => !grp || m.v.nhom === grp).sort((a, b) => (b.low - a.low) || String(a.v.nhom || "").localeCompare(String(b.v.nhom || ""), "vi") || String(a.v.ten).localeCompare(String(b.v.ten), "vi"));
+  return topbar("Kho vật tư", S.downloads ? `<button class="btn" id="kh-xls">⇩ Excel tồn kho & phiếu</button>` : "") + opsBanner() + `
+  <div class="kpis">${kpiBox("Mã vật tư", (S.vattu || []).length)}${kpiBox("Giá trị tồn (đ)", nm(Math.round(gtTon)), "tồn × đơn giá danh mục")}${kpiBox("Dưới tồn tối thiểu", low.length, low.slice(0, 3).map(m => m.v.ten).join(", "))}${kpiBox(`Nhập tháng ${S.ky.slice(5)} (đ)`, nm(Math.round(gtN)))}${kpiBox(`Xuất tháng ${S.ky.slice(5)} (đ)`, nm(Math.round(gtX)))}${kpiBox("Phiếu trong tháng", opsOf("kho").filter(inKy).length)}</div>
+  ${!(S.vattu || []).length ? `<div class="banner warn blk">Chưa có danh mục vật tư. ${S.canEdit ? `Thêm ở <a href="#danh-muc" data-dmgo="vattu">Danh mục › Vật tư kho</a> (có nút nạp 8 vật tư từ file danh mục 11/2026).` : "Nhờ Phòng PT&QLKCN khai báo ở Danh mục › Vật tư kho."}</div>` : ""}
+  ${canOps() && (S.vattu || []).length ? `<div class="card"><h2>＋ Lập phiếu kho</h2><div class="grid g4">
+    <label class="field"><span>Loại phiếu</span><select id="kh-loai">${Object.entries(KHO_L).map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
+    <label class="field"><span>Ngày</span><input type="date" id="kh-ngay" value="${kyDefaultDate()}"></label>
+    <label class="field" style="grid-column:span 2"><span>Vật tư</span><select id="kh-vt">${(S.vattu || []).filter(v => v.ma).map(v => { const m = ST.find(x => x.v.ma === v.ma); return `<option value="${h(v.ma)}">${h(v.ten)} · ${h(v.ma)} · tồn ${nm(m ? m.ton : 0)} ${h(v.dvt || "")}</option>`; }).join("")}</select></label>
+    <label class="field"><span>Số lượng</span><input id="kh-sl" type="number" step="any"></label>
+    <label class="field"><span>Đơn giá (đ)</span><input id="kh-dg" type="number" step="any" placeholder="theo danh mục"></label>
+    <label class="field" style="grid-column:span 2"><span>Lệnh liên quan (sửa chữa / sản xuất)</span><select id="kh-lenh"><option value="">— Không gắn lệnh —</option>${openL.map(o => `<option value="${h(o.ma)}">${h(o.ma)} · ${h(o.t === "wo" ? [objName(o.dt), o.nd].filter(Boolean).join(" – ") : (o.spTen || o.sp) + " " + nm(o.kh) + " kg")}</option>`).join("")}</select></label>
+    <label class="field"><span>Người giao / nhận</span><input id="kh-ng"></label><label class="field"><span>Số chứng từ</span><input id="kh-ct" placeholder="số phiếu kho P.KHVT"></label>
+    <label class="field" style="grid-column:span 2"><span>Ghi chú</span><input id="kh-note"></label></div>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="kh-save">Lưu phiếu</button><span class="hint" id="kh-calc"></span></div></div>` : ""}
+  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Tồn kho hiện tại</h2>${groups.length > 1 ? fltSeg("khg", grp, [["", "Tất cả"]].concat(groups.map(g => [g, g]))) : ""}</div>
+    <div class="tw"><table class="t"><thead><tr><th>Mã VT</th><th>Tên vật tư</th><th>Nhóm</th><th>ĐVT</th><th class="r">Tồn đầu</th><th class="r">Nhập tháng</th><th class="r">Xuất tháng</th><th class="r">Tồn hiện tại</th><th class="r">Tồn tối thiểu</th><th class="r">Đơn giá</th><th class="r">Giá trị tồn</th><th></th></tr></thead><tbody>
+    ${stRows.map(m => `<tr><td class="mono">${h(m.v.ma || "")}</td><td>${h(m.v.ten || "")}${m.lost ? ` <span class="chip huy">không còn trong danh mục</span>` : ""}</td><td>${h(m.v.nhom || "")}</td><td>${h(m.v.dvt || "")}</td><td class="r num">${nm(m.ton0)}</td><td class="r num">${m.nhapK ? nm(m.nhapK) : ""}</td><td class="r num">${m.xuatK ? nm(m.xuatK) : ""}</td><td class="r num"><b>${nm(m.ton)}</b></td><td class="r num">${fNum(m.v.min)}</td><td class="r num">${fNum(m.v.dg)}</td><td class="r num">${m.v.dg ? nm(Math.round(Math.max(0, m.ton) * m.v.dg)) : ""}</td><td>${m.ton < 0 ? `<span class="chip huy">Âm kho</span>` : m.low ? `<span class="chip huy">Dưới mức tối thiểu</span>` : ""}</td></tr>`).join("") || `<tr><td colspan="12" class="hint">Chưa có vật tư</td></tr>`}</tbody></table></div></div>
+  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Phiếu nhập – xuất kho</h2><div class="row">${fltSeg("khk", k, [["ky", `Tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)}`], ["all", "Mọi tháng"]])}<input id="kh-q" placeholder="Tìm vật tư, lệnh, người…" value="${h(S.f_khq || "")}" style="max-width:220px"></div></div>
+    <div class="tw"><table class="t"><thead><tr><th>Mã phiếu</th><th>Ngày</th><th>Loại</th><th>Vật tư</th><th class="r">Số lượng</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th><th>Lệnh</th><th>Người giao/nhận</th><th>Chứng từ, ghi chú</th><th></th></tr></thead><tbody>
+    ${tx.map(o => { const v = vtBy(o.vt) || {}, dg = +o.dg || +v.dg || 0; return `<tr${o.st === "huy" ? ' style="opacity:.5;text-decoration:line-through"' : ""}><td class="mono">${h(o.ma)}</td><td>${dmy(o.ngay)}</td><td><span class="chip ${o.loai === "xuat" ? "cho" : "ok"}">${KHO_L[o.loai] || o.loai}</span></td><td>${h(v.ten || o.vtTen || o.vt)}</td><td class="r num">${nm(o.sl)} ${h(v.dvt || o.dvt || "")}</td><td class="r num">${dg ? nm(dg) : ""}</td><td class="r num">${dg ? nm(Math.round(dg * (+o.sl || 0))) : ""}</td><td class="mono">${h(o.lenh || "")}</td><td>${h(o.nguoi || "")}</td><td>${h([o.ct, o.note].filter(Boolean).join(" · "))}<br><span class="hint">${tm(o.at)} ${U(o.by)}</span></td><td>${o.st !== "huy" && canOps() && (canApprove() || o.by === S.uid) ? `<button class="btn sm ghost danger" data-khdel="${h(o._id)}">Hủy</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="11" class="hint" style="text-align:center;padding:16px">Chưa có phiếu</td></tr>`}</tbody></table></div></div>`;
+}
+function bKho() {
+  bindOpsCommon(() => render());
+  $$("[data-dmgo]").forEach(a => a.onclick = () => { S.dm = a.dataset.dmgo; });
+  const q = $("#kh-q"); if (q) q.oninput = () => { S.f_khq = q.value; clearTimeout(S._qt); S._qt = setTimeout(() => { const p = q.selectionStart; render(); const q2 = $("#kh-q"); if (q2) { q2.focus(); q2.setSelectionRange(p, p); } }, 300); };
+  const calc = () => { const v = vtBy($("#kh-vt").value) || {}, sl = +$("#kh-sl").value || 0, dg = +$("#kh-dg").value || +v.dg || 0, m = khoStock().find(x => x.v.ma === v.ma), l = $("#kh-loai").value; $("#kh-calc").textContent = (sl ? `${nm(sl)} ${v.dvt || ""} × ${nm(dg)} = ${nm(Math.round(sl * dg))} đ · ` : "") + `tồn sau phiếu: ${nm((m ? m.ton : 0) + (l === "xuat" ? -sl : sl))} ${v.dvt || ""}`; };
+  ["#kh-vt", "#kh-sl", "#kh-dg", "#kh-loai"].forEach(s => { const e = $(s); if (e) e.oninput = e.onchange = calc; }); if ($("#kh-vt")) calc();
+  const sv = $("#kh-save"); if (sv) sv.onclick = async () => {
+    if (!canOps()) return toast("Tài khoản chỉ có quyền xem", true);
+    const loai = $("#kh-loai").value, vt = $("#kh-vt").value, v = vtBy(vt) || {}, sl = +$("#kh-sl").value, m = khoStock().find(x => x.v.ma === vt);
+    if (!vt || !(sl > 0)) return toast("Chọn vật tư và nhập số lượng", true);
+    if (loai === "xuat" && m && sl > m.ton + 1e-9 && !confirm(`Tồn kho ${v.ten} chỉ còn ${nm(m.ton)} ${v.dvt || ""}. Vẫn xuất ${nm(sl)}?`)) return;
+    const pre = loai === "xuat" ? "XK" : loai === "thuhoi" ? "TH" : "NK", ma = opsNum(pre, "kho"), dgv = $("#kh-dg").value;
+    const d = { t: "kho", ma, loai, ngay: $("#kh-ngay").value, vt, vtTen: v.ten || "", dvt: v.dvt || "", sl, dg: dgv === "" ? (+v.dg || 0) : +dgv, lenh: $("#kh-lenh").value, nguoi: $("#kh-ng").value.trim(), ct: $("#kh-ct").value.trim(), note: $("#kh-note").value.trim(), st: "ok" };
+    if (!d.ngay) return toast("Chọn ngày", true);
+    sv.disabled = true;
+    try { await opsSave(opsId("kho", ma), d, true); toast(`Đã lưu phiếu ${ma}`); ["#kh-sl", "#kh-dg", "#kh-note", "#kh-ct"].forEach(s => { const e = $(s); if (e) e.value = ""; }); }
+    catch (e) { toast("Không lưu được: " + (e.code || e.message), true); } finally { sv.disabled = false; }
+  };
+  $$("[data-khdel]").forEach(b => b.onclick = async () => { const o = (S.ops || []).find(x => x._id === b.dataset.khdel); if (!o) return; const ly = prompt(`Hủy phiếu ${o.ma}? Nhập lý do:`); if (!ly) return; try { await opsSave(o._id, { st: "huy", lyDo: ly, _act: "Hủy phiếu: " + ly }, false); toast("Đã hủy phiếu " + o.ma); } catch (e) { toast("Không hủy được: " + (e.code || e.message), true); } });
+  const xl = $("#kh-xls"); if (xl) xl.onclick = () => opsXls("kho");
+}
+
+/* ---------------- TRUNG TÂM PHÊ DUYỆT ---------------- */
+function vPheDuyet() {
+  const R = getR(), P = R ? R.pending : { trips: 0, ps: 0, pe: 0, nghi: 0 }, sps = S.cfg.sp || [];
+  const desc = o => o.t === "wo" ? `${h([objName(o.dt), o.nd].filter(Boolean).join(" – "))}${o.kq ? `<br><span class="hint">KQ: ${h(o.kq)} · chi phí ${nm(woCost(o).tong)} đ</span>` : ""}` : `${h(o.spTen || ((sps.find(s => s.ma === o.sp) || {}).ten) || o.sp)} · ${h(o.ca || "")} · KH ${nm(o.kh)} kg${o.tt !== undefined && o.tt !== "" ? `<br><span class="hint">Thực tế ${nm(o.tt)} kg · phế phẩm ${nm(o.pp || 0)} kg</span>` : ""}`;
+  const tbl = (title, L) => `<div class="card" style="margin-top:14px"><h2>${title} <small>${L.length}</small></h2>${L.length ? `<div class="tw"><table class="t"><thead><tr><th>Mã</th><th>Loại</th><th>Ngày</th><th>Nội dung</th><th>Người lập</th><th>Trạng thái</th><th></th></tr></thead><tbody>${L.map(o => `<tr><td class="mono"><b>${h(o.ma)}</b></td><td>${o.t === "wo" ? "Lệnh sửa chữa" : "Lệnh sản xuất PE"}</td><td>${dmy(o.ngay)}</td><td style="min-width:240px">${desc(o)}</td><td>${U(o.by)}<br><span class="hint">${tm(o.at)}</span></td><td>${oChip(o.st)}</td><td>${actBtns(o)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Không có hồ sơ.</p>`}</div>`;
+  const L = (S.ops || []).filter(o => o.t === "wo" || o.t === "lsx"), cho = L.filter(o => o.st === "cho"), ntu = L.filter(o => o.st === "ntu");
+  const done = L.filter(o => o.duyetAt || o.ntAt).sort((a, b) => String(b.ntAt || b.duyetAt).localeCompare(String(a.ntAt || a.duyetAt))).slice(0, 15);
+  const tot = P.trips + P.ps + P.pe + P.nghi;
+  return topbar("Trung tâm phê duyệt") + opsBanner() + `
+  <div class="kpis">${kpiBox("Lệnh chờ duyệt", cho.length)}${kpiBox("Chờ nghiệm thu", ntu.length)}${kpiBox("Dữ liệu tính lương chờ xác nhận", tot, `${P.trips} chuyến · ${P.ps} phát sinh · ${P.pe} SL PE · ${P.nghi} đơn nghỉ`)}${kpiBox("Đã xử lý (lệnh)", L.filter(o => o.st === "xong" || o.st === "tc").length)}</div>
+  ${!canApprove() ? `<div class="banner info">Chỉ Phòng PT&QLKCN và Điều hành được duyệt, nghiệm thu. Tài khoản của bạn xem được trạng thái hồ sơ.</div>` : ""}
+  ${tot ? `<div class="banner warn">Có ${tot} dữ liệu tính lương chờ xác nhận tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)} – <a href="#duyet">mở mục Xác nhận</a>.</div>` : ""}
+  ${tbl("Chờ duyệt", cho)}${tbl("Chờ nghiệm thu", ntu)}
+  <div class="card" style="margin-top:14px"><h2>Đã xử lý gần đây</h2><div class="tw"><table class="t"><thead><tr><th>Mã</th><th>Nội dung</th><th>Kết quả</th><th>Người xử lý</th><th>Thời điểm</th></tr></thead><tbody>${done.map(o => `<tr><td class="mono">${h(o.ma)}</td><td>${o.t === "wo" ? h([objName(o.dt), o.nd].filter(Boolean).join(" – ")) : h((o.spTen || o.sp) + " · " + nm(o.kh) + " kg")}</td><td>${oChip(o.st)}${o.lyDo ? `<br><span class="hint">${h(o.lyDo)}</span>` : ""}</td><td>${U(o.ntBy || o.duyetBy)}</td><td>${tm(o.ntAt || o.duyetAt)}</td></tr>`).join("") || `<tr><td colspan="5" class="hint">Chưa có</td></tr>`}</tbody></table></div></div>`;
+}
+function bPheDuyet() { bindOpsCommon(() => render()); }
+
+/* ---------------- TỔNG QUAN ĐIỀU HÀNH ---------------- */
+function dayBars(map, unit, color) {
+  const days = kyDays(S.ky), vals = Array.from({ length: days }, (_, i) => map[S.ky + "-" + String(i + 1).padStart(2, "0")] || 0), mx = Math.max(1, ...vals);
+  return `<div style="display:flex;align-items:flex-end;gap:2px;height:120px;padding-top:6px;border-bottom:1px solid var(--line)">${vals.map((v, i) => `<div title="${i + 1}/${S.ky.slice(5)}: ${nm(Math.round(v * 100) / 100)} ${unit}" style="flex:1;min-width:3px;height:${Math.max(v ? 3 : 0, v / mx * 100)}%;background:${color};border-radius:3px 3px 0 0;opacity:${v ? 1 : .2}"></div>`).join("")}</div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px"><span>1</span><span>${Math.ceil(days / 2)}</span><span>${days}</span></div>`;
+}
+function vTongQuan() {
+  const R = getR(); if (!R) return topbar("Tổng quan điều hành") + `<div class="card empty"><b>Đang tải dữ liệu…</b></div>`;
+  const today = todayISO(), mn = R.okTrips.filter(t => t.loai === "Mủ nước"), kgMN = mn.reduce((a, t) => a + (+t.kg || 0), 0), kgTap = R.okTrips.filter(t => t.loai !== "Mủ nước").reduce((a, t) => a + (+t.kg || 0), 0);
+  const peKg = R.okPe.reduce((a, e) => a + (+e.kg || 0), 0), luong = R.people.reduce((a, p) => a + (+p.tong || 0), 0), cong = R.people.reduce((a, p) => a + (+p.cong || 0), 0);
+  const P = R.pending, pend = P.trips + P.ps + P.pe + P.nghi, wo = opsOf("wo"), ls = opsOf("lsx"), opP = (S.ops || []).filter(o => (o.t === "wo" || o.t === "lsx") && (o.st === "cho" || o.st === "ntu")).length;
+  const ST = khoStock(), low = ST.filter(m => m.low || m.ton < 0), due = (S.thietbi || []).map(t => ({ t, d: tbDue(t) })).filter(x => x.d && x.d.st !== "ok");
+  const late = wo.filter(o => o.han && o.han < today && isOpen(o));
+  const tByDay = {}; mn.forEach(t => { tByDay[t.ngay] = (tByDay[t.ngay] || 0) + (+t.kg || 0) / 1000; });
+  const pByDay = {}; R.okPe.forEach(e => { pByDay[e.ngay] = (pByDay[e.ngay] || 0) + (+e.kg || 0); });
+  const lsK = ls.filter(inKy).filter(o => o.st !== "tc"), KH = lsK.reduce((a, o) => a + (+o.kh || 0), 0), TT = lsK.reduce((a, o) => a + (+o.tt || 0), 0);
+  const al = []; const A = (lv, t, href) => al.push(`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span class="chip ${lv}" style="flex:none">${lv === "huy" ? "Cần xử lý" : lv === "cho" ? "Chú ý" : "Đạt"}</span><span style="flex:1">${t}</span>${href ? `<a href="#${href}" class="btn sm ghost" style="flex:none">Mở ›</a>` : ""}</div>`);
+  if (pend) A("cho", `${pend} dữ liệu tính lương chờ xác nhận (${P.trips} chuyến, ${P.ps} phát sinh, ${P.pe} sản lượng PE, ${P.nghi} đơn nghỉ)`, "duyet");
+  if (opP) A("cho", `${opP} lệnh sửa chữa / sản xuất chờ duyệt hoặc nghiệm thu`, "phe-duyet");
+  if (late.length) A("huy", `${late.length} lệnh sửa chữa quá hạn: ${late.slice(0, 4).map(o => h(o.ma)).join(", ")}`, "co-khi");
+  if (low.length) A("huy", `${low.length} vật tư dưới tồn tối thiểu / âm kho: ${low.slice(0, 4).map(m => h(m.v.ten)).join(", ")}`, "kho");
+  if (due.length) A(due.some(x => x.d.st === "qua") ? "huy" : "cho", `${due.length} thiết bị đến hạn bảo trì: ${due.slice(0, 4).map(x => h(x.t.ten)).join(", ")}`, "co-khi");
+  if ((R.warn || []).length) A("cho", `${R.warn.length} cảnh báo tính lương tháng ${S.ky.slice(5)}`, "ky-luong");
+  if (!al.length) A("ok", "Không có việc tồn đọng.");
+  const recent = (S.ops || []).filter(o => o.t === "wo" || o.t === "lsx").sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 6);
+  const sps = S.cfg.sp || [];
+  return topbar("Tổng quan điều hành") + opsBanner() + `
+  <div class="kpis">${kpiBox("Mủ nước vận chuyển", f2(kgMN / 1000) + " tấn", `${new Set(mn.map(tripLan)).size} chuyến đã xác nhận`)}${kpiBox("Mủ tạp, vật tư", f2(kgTap / 1000) + " tấn")}${kpiBox("Sản lượng PE nhập kho", nm(peKg) + " kg", KH ? `lệnh SX đạt ${f2(TT / KH * 100)}% kế hoạch` : "")}${kpiBox("Tổng lương tạm tính", nm(luong) + " đ", `${f2(cong)} ngày công`)}${kpiBox("Lệnh sửa chữa đang mở", wo.filter(isOpen).length, `${late.length} quá hạn`)}${kpiBox("Chờ xác nhận / duyệt", pend + opP)}</div>
+  <div class="grid g2">
+    <div class="card"><h2>Mủ nước vận chuyển theo ngày <small>tấn · tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)}</small></h2>${dayBars(tByDay, "tấn", "#0f766e")}</div>
+    <div class="card"><h2>Sản lượng Xưởng PE theo ngày <small>kg đã xác nhận</small></h2>${dayBars(pByDay, "kg", "#d97706")}</div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h2>Cảnh báo cần chú ý</h2>${al.join("")}</div>
+    <div class="card"><h2>Lệnh công việc mới nhất</h2><div class="tw"><table class="t"><thead><tr><th>Mã</th><th>Nội dung</th><th>Ngày</th><th>Trạng thái</th></tr></thead><tbody>${recent.map(o => `<tr><td class="mono"><a href="#${o.t === "wo" ? "co-khi" : "lenh-sx"}">${h(o.ma)}</a></td><td>${o.t === "wo" ? h([objName(o.dt), o.nd].filter(Boolean).join(" – ")) : h((o.spTen || ((sps.find(s => s.ma === o.sp) || {}).ten) || o.sp) + " · " + nm(o.kh) + " kg")}</td><td>${dmy(o.ngay)}</td><td>${oChip(o.st)}</td></tr>`).join("") || `<tr><td colspan="4" class="hint">Chưa có lệnh</td></tr>`}</tbody></table></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>Hoạt động theo bộ phận – tháng ${S.ky.slice(5)}</h2><div class="tw"><table class="t"><thead><tr><th>Bộ phận</th><th class="r">Người có công</th><th class="r">Ngày công</th><th class="r">Tiền lương (đ)</th><th>Hoạt động</th></tr></thead><tbody>
+  ${(S.cfg.to || []).map(t => { const ps = R.people.filter(p => p.to === t.ma && p.cong > 0); if (!ps.length) return ""; const act = t.ma === "LX" ? `${f2(kgMN / 1000)} tấn mủ nước` : t.ma === "PE" ? `${nm(peKg)} kg sản phẩm · ${lsK.length} lệnh SX` : t.ma === "CK" ? `${wo.filter(inKy).length} lệnh sửa chữa` : ""; return `<tr><td>${h(t.ten)}</td><td class="r num">${ps.length}</td><td class="r num">${f2(ps.reduce((a, p) => a + p.cong, 0))}</td><td class="r num">${nm(ps.reduce((a, p) => a + (+p.tong || 0), 0))}</td><td>${act}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+}
+
+/* ---------------- BÁO CÁO & KPI ---------------- */
+function kpiCalc() {
+  const R = getR(), D = dmOf(R.cfg), K = D.k, per = perEff(), kt = per.kpiTT || {};
+  const mn = R.okTrips.filter(t => t.loai === "Mủ nước"), kgMN = mn.reduce((a, t) => a + (+t.kg || 0), 0), ch = new Set(mn.map(tripLan)).size;
+  const allT = R.trips.filter(t => t.st !== "huy"), okSame = R.okTrips.filter(t => { const ok = String(t.okAt || "").slice(0, 10); return !!ok && (ok <= String(t.ngay || "").slice(0, 10) || (!!t.at && ok === String(t.at).slice(0, 10))); }).length;
+  const nlDm = (R.nl && R.nl.tong && R.nl.tong.dau) || 0;
+  const sc = Object.assign({ nc: 0, vt: 0, gc: 0, kh: 0, lkth: 0, lkkhoan: 0 }, per.sctx || {}), tanVC = R.bb.tanMN + (R.bb.kgTap || 0) / 1000, khoan = Math.round(tanVC * K.sctxDg), lkK = sc.lkkhoan + khoan, lkT = sc.lkth + sc.nc + sc.vt + sc.gc;
+  const woK = opsOf("wo").filter(inKy), woDone = woK.filter(o => o.st === "xong" || o.st === "ntu"), onTime = woDone.filter(o => !o.han || (o.ngayXong || "") <= o.han).length, dung = woK.reduce((a, o) => a + (+o.dung || 0), 0);
+  const peKg = R.okPe.reduce((a, e) => a + (+e.kg || 0), 0), lsK = opsOf("lsx").filter(inKy).filter(o => o.st !== "tc"), KH = lsK.reduce((a, o) => a + (+o.kh || 0), 0), TT = lsK.reduce((a, o) => a + (+o.tt || 0), 0), PP = lsK.reduce((a, o) => a + (+o.pp || 0), 0);
+  const Pp = peSL(R), dienDm = Pp.reduce((a, o) => o.m ? a + o.kg * (o.m.inn ? o.m.row.dienIn : o.m.row.dien) : a, 0), dienTT = +((per.pe || {}).dien) || lsK.reduce((a, o) => a + (+o.kwh || 0), 0);
+  const ps = R.people.filter(p => p.cong > 0), cong = ps.reduce((a, p) => a + p.cong, 0);
+  const ST = khoStock(), gtTon = ST.reduce((a, m) => a + Math.max(0, m.ton) * (+m.v.dg || 0), 0);
+  const P = (a, b) => b ? a / b * 100 : null;
+  return [
+    { k: "dx_tan", bp: "Đội xe", ten: "Sản lượng mủ nước vận chuyển", dvt: "tấn/tháng", v: kgMN / 1000, cach: "Tổng kg phiếu cân đã xác nhận ÷ 1.000", hi: true },
+    { k: "dx_kgch", bp: "Đội xe", ten: "Khối lượng bình quân / chuyến", dvt: "kg/chuyến", v: ch ? kgMN / ch : null, dm: +K.kgChuyen, cach: `${ch} chuyến; định mức ${nm(K.kgChuyen)} kg/chuyến`, hi: true },
+    { k: "dx_nl", bp: "Đội xe", ten: "Tiêu hao nhiên liệu so với định mức", dvt: "%", v: kt.dauTT ? P(+kt.dauTT, nlDm) : null, cach: `Dầu thực cấp ${kt.dauTT ? nm(kt.dauTT) : "(chưa nhập)"} ÷ định mức ${f2(nlDm)} lít × 100`, hi: false, inp: "dauTT", inpT: "Dầu thực cấp (lít)" },
+    { k: "dx_xn", bp: "Đội xe", ten: "Chuyến xe được xác nhận đúng hạn", dvt: "%", v: allT.length ? P(okSame, allT.length) : null, cach: `${okSame}/${allT.length} chuyến xác nhận trong ngày nhập`, hi: true },
+    { k: "ck_sctx", bp: "Cơ khí", ten: "Chi phí SCTX so với khoán (lũy kế)", dvt: "%", v: P(lkT, lkK), cach: `Lũy kế thực hiện ${lkT ? nm(lkT) : 0} ÷ khoán ${lkK ? nm(lkK) : 0} đ`, hi: false },
+    { k: "ck_dh", bp: "Cơ khí", ten: "Lệnh sửa chữa hoàn thành đúng hạn", dvt: "%", v: woDone.length ? P(onTime, woDone.length) : null, cach: `${onTime}/${woDone.length} lệnh hoàn thành trong tháng`, hi: true },
+    { k: "ck_dung", bp: "Cơ khí", ten: "Số ngày xe dừng do hư hỏng", dvt: "ngày/tháng", v: dung, cach: "Cộng số ngày xe dừng khai khi báo hoàn thành lệnh sửa chữa", hi: false },
+    { k: "pe_kg", bp: "Xưởng PE", ten: "Sản lượng thành phẩm nhập kho", dvt: "kg/tháng", v: peKg, cach: "Tổng sản lượng PE đã xác nhận", hi: true },
+    { k: "pe_kh", bp: "Xưởng PE", ten: "Hoàn thành kế hoạch lệnh sản xuất", dvt: "%", v: P(TT, KH), cach: `Thực tế ${nm(TT)} ÷ kế hoạch ${nm(KH)} kg`, hi: true },
+    { k: "pe_pp", bp: "Xưởng PE", ten: "Tỷ lệ phế phẩm", dvt: "%", v: P(PP, TT + PP), cach: `Phế phẩm ${nm(PP)} ÷ (thành phẩm + phế phẩm) theo lệnh sản xuất`, hi: false },
+    { k: "pe_dien", bp: "Xưởng PE", ten: "Điện năng tiêu thụ so với định mức", dvt: "%", v: dienTT ? P(dienTT, dienDm) : null, cach: `${dienTT ? nm(dienTT) : "(chưa có)"} kWh ÷ định mức ${nm(Math.round(dienDm))} kWh (BBNT Xưởng PE hoặc lệnh SX)`, hi: false },
+    { k: "kho_low", bp: "Kho vật tư", ten: "Mã vật tư dưới tồn tối thiểu", dvt: "mã", v: ST.filter(m => m.low).length, cach: `Giá trị tồn ${nm(Math.round(gtTon))} đ`, hi: false },
+    { k: "c_cong", bp: "Chung", ten: "Ngày công bình quân / người", dvt: "công", v: ps.length ? cong / ps.length : null, cach: `${f2(cong)} công ÷ ${ps.length} người`, hi: true }
+  ];
+}
+function vKPI() {
+  const R = getR(); if (!R) return topbar("Báo cáo & KPI") + `<div class="card empty"><b>Đang tải dữ liệu…</b></div>`;
+  const L = kpiCalc(), KH = (S.cfg.kpiKH || {}), kt = perEff().kpiTT || {}, ed = S.canEdit && !locked();
+  const fv = (v, d) => v == null || isNaN(v) ? `<span class="hint">chưa có số liệu</span>` : (d === "%" ? f2(v) + "%" : nm(Math.round(v * 100) / 100));
+  const ev = o => { const t = KH[o.k]; if (o.v == null || t === undefined || t === "" || isNaN(+t)) return ""; const ok = o.hi ? o.v >= +t : o.v <= +t; return `<span class="chip ${ok ? "ok" : "huy"}">${ok ? "Đạt" : "Chưa đạt"}</span>`; };
+  return topbar("Báo cáo & KPI", S.downloads ? `<button class="btn" id="kpi-xls">⇩ Excel</button>` : "") + `
+  <div class="card"><h2>Chỉ tiêu KPI tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)} <small>số thực hiện tính tự động từ dữ liệu đã xác nhận, lệnh sửa chữa, lệnh sản xuất, kho</small></h2>
+  <div class="tw"><table class="t"><thead><tr><th>Bộ phận</th><th>Chỉ tiêu</th><th>ĐVT</th><th class="r">Kế hoạch</th><th class="r">Thực hiện</th><th>Đánh giá</th><th>Cách tính</th></tr></thead><tbody>
+  ${L.map(o => `<tr><td>${h(o.bp)}</td><td><b>${h(o.ten)}</b><br><span class="hint">${o.hi ? "càng cao càng tốt" : "càng thấp càng tốt"}</span></td><td>${h(o.dvt)}</td><td class="r">${ed ? `<input data-kpikh="${o.k}" type="number" step="any" value="${h(KH[o.k] ?? (o.dm || ""))}" style="width:96px;text-align:right">` : fNum(KH[o.k] ?? o.dm)}</td><td class="r"><b class="num">${fv(o.v, o.dvt)}</b></td><td>${ev(o)}</td><td class="hint" style="min-width:220px">${h(o.cach)}${o.inp && ed ? `<br><label style="display:inline-flex;gap:6px;align-items:center;margin-top:4px">${h(o.inpT)} <input data-kpitt="${o.inp}" type="number" step="any" value="${h(kt[o.inp] ?? "")}" style="width:110px"></label>` : ""}</td></tr>`).join("")}</tbody></table></div>
+  ${ed ? `<div class="row" style="margin-top:10px"><button class="btn pri" id="kpi-save">Lưu kế hoạch & số liệu nhập</button><span class="hint">Kế hoạch lưu chung cho các tháng (Danh mục); số liệu nhập (dầu thực cấp) lưu theo tháng ${S.ky.slice(5)}.</span></div>` : `<p class="hint">Phòng PT&QLKCN đặt kế hoạch từng chỉ tiêu.</p>`}</div>
+  <div class="card" style="margin-top:14px"><h2>Diễn biến 6 tháng gần nhất <small>chỉ số chính</small></h2><div id="kpi-trend" class="hint">Đang tải số liệu các tháng trước…</div></div>`;
+}
+function bKPI() {
+  const sv = $("#kpi-save"); if (sv) sv.onclick = async () => {
+    const kh = Object.assign({}, S.cfg.kpiKH || {}); $$("[data-kpikh]").forEach(i => { if (i.value === "") delete kh[i.dataset.kpikh]; else kh[i.dataset.kpikh] = +i.value; });
+    const tt = Object.assign({}, (S.period || {}).kpiTT || {}); $$("[data-kpitt]").forEach(i => { tt[i.dataset.kpitt] = i.value === "" ? "" : +i.value; });
+    sv.disabled = true;
+    try { await S.db.doc("config/main").update({ kpiKH: kh }); const ref = S.db.doc("periods/" + S.ky); if (S.period) await ref.update({ kpiTT: tt }); else await ref.set({ ky: S.ky, kpiTT: tt }); toast("Đã lưu KPI"); } catch (e) { toast("Không lưu được: " + (e.code || e.message), true); } finally { sv.disabled = false; }
+  };
+  const xl = $("#kpi-xls"); if (xl) xl.onclick = () => opsXls("kpi");
+  kpiTrend();
+}
+async function kpiTrend() {
+  const box = $("#kpi-trend"); if (!box) return; const kys = []; let k = S.ky; for (let i = 0; i < 6; i++) { kys.unshift(k); k = prevKy(k); }
+  try {
+    const rows = await Promise.all(kys.map(async ky => {
+      const [t, p] = await Promise.all([S.db.collection("trips").where("ky", "==", ky).get(), S.db.collection("pe").where("ky", "==", ky).get()]);
+      const tr = docsOf(t).filter(x => x.st === "ok"), pe = docsOf(p).filter(x => x.st === "ok");
+      const wo = opsOf("wo").filter(o => String(o.ngay).slice(0, 7) === ky && o.st !== "tc"), ls = opsOf("lsx").filter(o => String(o.ngay).slice(0, 7) === ky && o.st !== "tc");
+      return { ky, tan: tr.filter(x => x.loai === "Mủ nước").reduce((a, x) => a + (+x.kg || 0), 0) / 1000, tap: tr.filter(x => x.loai !== "Mủ nước").reduce((a, x) => a + (+x.kg || 0), 0) / 1000, pe: pe.reduce((a, x) => a + (+x.kg || 0), 0), wo: wo.length, cp: wo.reduce((a, o) => a + woCost(o).tong, 0), pp: ls.reduce((a, o) => a + (+o.pp || 0), 0), tt: ls.reduce((a, o) => a + (+o.tt || 0), 0) };
+    }));
+    if (!$("#kpi-trend")) return; const mx = Math.max(1, ...rows.map(r => r.tan));
+    $("#kpi-trend").outerHTML = `<div class="tw"><table class="t"><thead><tr><th>Tháng</th><th>Mủ nước (tấn)</th><th class="r">Mủ tạp, vật tư (tấn)</th><th class="r">Sản lượng PE (kg)</th><th class="r">Lệnh sửa chữa</th><th class="r">Chi phí sửa chữa (đ)</th><th class="r">Tỷ lệ phế phẩm PE</th></tr></thead><tbody>${rows.map(r => `<tr${r.ky === S.ky ? ' style="background:var(--primary-soft,#e6f4f1)"' : ""}><td>${r.ky.slice(5)}/${r.ky.slice(0, 4)}</td><td><div style="display:flex;align-items:center;gap:8px"><div style="height:10px;width:${Math.round(r.tan / mx * 140)}px;background:#0f766e;border-radius:3px"></div><span class="num">${f2(r.tan)}</span></div></td><td class="r num">${f2(r.tap)}</td><td class="r num">${nm(r.pe)}</td><td class="r num">${r.wo || ""}</td><td class="r num">${r.cp ? nm(r.cp) : ""}</td><td class="r">${r.tt + r.pp ? f2(r.pp / (r.tt + r.pp) * 100) + "%" : ""}</td></tr>`).join("")}</tbody></table></div>`;
+  } catch (e) { if ($("#kpi-trend")) $("#kpi-trend").textContent = "Không tải được số liệu các tháng trước: " + (e.code || e.message); }
+}
+
+/* ---------------- XUẤT EXCEL ---------------- */
+async function opsXls(kind) {
+  if (!S.downloads) return toast("Trình xem này không cho tải file.", true);
+  try {
+    await lib("ExcelJS"); const wb = new ExcelJS.Workbook(); wb.creator = "PHR - Phòng PT&QLKCN";
+    const thin = { style: "thin", color: { argb: "FF9E9E9E" } }, BD = { top: thin, left: thin, bottom: thin, right: thin }, F = { name: "Times New Roman", size: 11 }, kyT = S.ky.slice(5) + "/" + S.ky.slice(0, 4);
+    const sheet = (name, title, cols, rows) => { const ws = wb.addWorksheet(name); const n = cols.length; cols.forEach((c, i) => ws.getColumn(i + 1).width = c[2] || 14);
+      ws.mergeCells(1, 1, 1, n); ws.getCell(1, 1).value = title; ws.getCell(1, 1).font = Object.assign({}, F, { bold: true, size: 14 }); ws.getCell(1, 1).alignment = { horizontal: "center" };
+      ws.mergeCells(2, 1, 2, n); ws.getCell(2, 1).value = "CÔNG TY CỔ PHẦN CAO SU PHƯỚC HÒA · xuất ngày " + new Date().toLocaleDateString("vi-VN"); ws.getCell(2, 1).font = Object.assign({}, F, { italic: true, size: 10 }); ws.getCell(2, 1).alignment = { horizontal: "center" };
+      cols.forEach((c, i) => { const x = ws.getCell(4, i + 1); x.value = c[0]; x.font = Object.assign({}, F, { bold: true }); x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD9EAD3" } }; x.border = BD; x.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; });
+      ws.getRow(4).height = 32;
+      rows.forEach((r, k) => cols.forEach((c, i) => { const x = ws.getCell(5 + k, i + 1); x.value = r[i] === undefined || r[i] === "" ? null : r[i]; x.border = BD; x.font = F; if (c[1]) x.numFmt = c[1]; x.alignment = { vertical: "top", wrapText: true }; }));
+      ws.views = [{ state: "frozen", ySplit: 4 }]; ws.pageSetup = { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.79, right: 0.79, top: 0.79, bottom: 0.79, header: 0.3, footer: 0.3 } }; return ws; };
+    const stT = st => (OST[st] || [, st])[1], N = v => v === "" || v == null ? null : +v;
+    let fname = "";
+    if (kind === "wo") {
+      const L = opsOf("wo").filter(o => inKy(o) || isOpen(o)).sort((a, b) => String(a.ma).localeCompare(String(b.ma)));
+      sheet("Lệnh sửa chữa", `DANH SÁCH LỆNH SỬA CHỮA – THÁNG ${kyT}`, [["Mã lệnh", null, 14], ["Ngày", null, 11], ["Loại", null, 14], ["Bộ phận", null, 16], ["Xe, thiết bị", null, 24], ["Nội dung", null, 36], ["Phụ trách", null, 20], ["Hạn", null, 11], ["Mức độ", null, 11], ["Hoàn thành", null, 11], ["Công", "#,##0.##", 8], ["Vật tư (đ)", "#,##0", 13], ["Nhân công (đ)", "#,##0", 13], ["Gia công ngoài (đ)", "#,##0", 13], ["Cộng (đ)", "#,##0", 14], ["Trạng thái", null, 15], ["Kết quả / ghi chú", null, 30]],
+        L.map(o => { const c = woCost(o); return [o.ma, dmy(o.ngay), o.loai || "", o.bp || "", objName(o.dt), o.nd, staffName(o.pt), dmy(o.han), o.muc || "", dmy(o.ngayXong), N(o.cong), c.vt || null, c.nc || null, c.gc || null, c.tong || null, stT(o.st), [o.kq, o.lyDo].filter(Boolean).join(" · ")]; }));
+      fname = "PHR_CoKhi_LenhSuaChua_" + S.ky;
+    }
+    if (kind === "lsx") {
+      const sps = S.cfg.sp || [], L = opsOf("lsx").filter(o => inKy(o) || isOpen(o)).sort((a, b) => String(a.ma).localeCompare(String(b.ma)));
+      sheet("Lệnh sản xuất", `DANH SÁCH LỆNH SẢN XUẤT XƯỞNG PE – THÁNG ${kyT}`, [["Mã lệnh", null, 14], ["Ngày", null, 11], ["Ca", null, 10], ["Sản phẩm", null, 34], ["Kế hoạch (kg)", "#,##0.##", 13], ["Thực tế (kg)", "#,##0.##", 13], ["Phế phẩm (kg)", "#,##0.##", 13], ["NL tiêu hao (kg)", "#,##0.##", 13], ["Điện (kWh)", "#,##0.##", 11], ["% hoàn thành", "0.0%", 11], ["Phụ trách", null, 20], ["Trạng thái", null, 15], ["Ghi chú", null, 30]],
+        L.map(o => [o.ma, dmy(o.ngay), o.ca || "", o.spTen || ((sps.find(s => s.ma === o.sp) || {}).ten) || o.sp, N(o.kh), N(o.tt), N(o.pp), N(o.nl), N(o.kwh), o.kh && o.tt !== "" && o.tt != null ? +o.tt / +o.kh : null, staffName(o.pt), stT(o.st), [o.note, o.gcKq, o.lyDo].filter(Boolean).join(" · ")]));
+      fname = "PHR_XuongPE_LenhSanXuat_" + S.ky;
+    }
+    if (kind === "kho") {
+      const ST = khoStock();
+      sheet("Tồn kho", `BÁO CÁO TỒN KHO VẬT TƯ – THÁNG ${kyT}`, [["Mã VT", null, 12], ["Tên vật tư", null, 34], ["Nhóm", null, 20], ["ĐVT", null, 8], ["Tồn đầu", "#,##0.##", 12], ["Nhập tháng", "#,##0.##", 12], ["Xuất tháng", "#,##0.##", 12], ["Tồn hiện tại", "#,##0.##", 13], ["Tồn tối thiểu", "#,##0.##", 12], ["Đơn giá (đ)", "#,##0", 13], ["Giá trị tồn (đ)", "#,##0", 15], ["Cảnh báo", null, 18]],
+        ST.map(m => [m.v.ma || "", m.v.ten || "", m.v.nhom || "", m.v.dvt || "", m.ton0, m.nhapK || null, m.xuatK || null, m.ton, N(m.v.min), N(m.v.dg), m.v.dg ? Math.round(Math.max(0, m.ton) * m.v.dg) : null, m.ton < 0 ? "Âm kho" : m.low ? "Dưới mức tối thiểu" : ""]));
+      sheet("Phiếu kho", `PHIẾU NHẬP – XUẤT KHO VẬT TƯ – THÁNG ${kyT}`, [["Mã phiếu", null, 14], ["Ngày", null, 11], ["Loại", null, 14], ["Mã VT", null, 12], ["Tên vật tư", null, 32], ["ĐVT", null, 8], ["Số lượng", "#,##0.##", 12], ["Đơn giá (đ)", "#,##0", 13], ["Thành tiền (đ)", "#,##0", 15], ["Lệnh liên quan", null, 14], ["Người giao/nhận", null, 20], ["Chứng từ", null, 14], ["Ghi chú", null, 28], ["Trạng thái", null, 12]],
+        opsOf("kho").filter(inKy).sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)) || String(a.ma).localeCompare(String(b.ma))).map(o => { const v = vtBy(o.vt) || {}, dg = +o.dg || +v.dg || 0; return [o.ma, dmy(o.ngay), KHO_L[o.loai] || o.loai, o.vt, v.ten || o.vtTen || "", v.dvt || o.dvt || "", +o.sl || 0, dg || null, dg ? Math.round(dg * (+o.sl || 0)) : null, o.lenh || "", o.nguoi || "", o.ct || "", [o.note, o.lyDo].filter(Boolean).join(" · "), o.st === "huy" ? "Đã hủy" : ""]; }));
+      fname = "PHR_KhoVatTu_" + S.ky;
+    }
+    if (kind === "kpi") {
+      const KH = S.cfg.kpiKH || {};
+      sheet("KPI", `BÁO CÁO CHỈ TIÊU KPI – THÁNG ${kyT}`, [["STT", null, 6], ["Bộ phận", null, 14], ["Chỉ tiêu", null, 40], ["ĐVT", null, 12], ["Kế hoạch", "#,##0.##", 13], ["Thực hiện", "#,##0.##", 13], ["Đánh giá", null, 12], ["Cách tính", null, 50]],
+        kpiCalc().map((o, i) => { const t = KH[o.k] ?? o.dm, ok = o.v == null || t === undefined || t === "" ? "" : ((o.hi ? o.v >= +t : o.v <= +t) ? "Đạt" : "Chưa đạt"); return [i + 1, o.bp, o.ten, o.dvt, N(t), o.v == null ? null : Math.round(o.v * 100) / 100, ok, o.cach]; }));
+      fname = "PHR_BaoCao_KPI_" + S.ky;
+    }
+    const buf = await wb.xlsx.writeBuffer(); await S.downloads.save({ filename: fname + ".xlsx", data: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) }); toast("Đã xuất " + fname + ".xlsx");
+  } catch (e) { toast("Không xuất được Excel: " + (e.message || e), true); }
+}
+/* danh mục mẫu từ file Du_lieu_danh_muc_DoiXe_CoKhi_PE_11-2026 */
+const TB_MAU = [{ ma: "PE-MT01", ten: "Máy thổi màng PE", noi: "Xưởng PE" }, { ma: "PE-MI01", ten: "Máy in bao bì PE", noi: "Xưởng PE" }, { ma: "PE-MC01", ten: "Máy cắt dán túi PE", noi: "Xưởng PE" }];
+const VT_MAU = [["NL-LDPE", "Hạt nhựa LDPE (0374/0474)", "kg", "Nguyên liệu xưởng PE"], ["NL-LLDPE", "Hạt nhựa LLDPE (218W/21HN)", "kg", "Nguyên liệu xưởng PE"], ["NL-MUC", "Mực in", "kg", "Nguyên liệu xưởng PE"], ["NL-DM", "Dung môi", "kg", "Nguyên liệu xưởng PE"], ["NLVC-DO", "Dầu DO", "lít", "Nhiên liệu vận chuyển"], ["NLVC-NHH", "Nhớt hộp số (hh)", "lít", "Nhiên liệu vận chuyển"], ["NLVC-NBD", "Nhớt bôi trơn động cơ (bd)", "lít", "Nhiên liệu vận chuyển"], ["NLVC-MO", "Mỡ bơm", "kg", "Nhiên liệu vận chuyển"]].map(([ma, ten, dvt, nhom]) => ({ ma, ten, dvt, nhom, dg: "", ton0: 0, min: "" }));
 
 /* ================= NHẬP LIỆU ================= */
 function staffOptions(sel) {
@@ -3005,7 +3467,7 @@ async function exportDanhMuc() {
     const w3 = sheet("3. Máy móc", "DANH MỤC THIẾT BỊ, THÔNG SỐ, LỊCH SỬ SỬA CHỮA", "Chương trình chưa quản lý danh mục máy móc → mẫu để bổ sung; lịch sử sửa chữa kỳ hiện tại lấy từ số liệu nghiệm thu", [6, 12, 28, 16, 18, 30, 10, 14, 14, 30, 14, 18]);
     label(w3, "3.1 Danh mục thiết bị (bổ sung)");
     table(w3, [["STT"], ["Mã thiết bị"], ["Tên thiết bị"], ["Bộ phận sử dụng"], ["Hãng / Model"], ["Thông số kỹ thuật"], ["Năm SD"], ["Nguyên giá (đ)", "#,##0"], ["Tình trạng"], ["Ghi chú"]],
-      [[1, "", "Máy thổi màng PE", "Xưởng PE"], [2, "", "Máy in bao bì PE", "Xưởng PE"], [3, "", "Máy cắt dán túi PE", "Xưởng PE"]], 8);
+      (S.thietbi || []).length ? S.thietbi.map((t, i) => [i + 1, t.ma || "", t.ten || "", t.noi || "", t.hang || "", t.ts || "", +t.nam || null, +t.ng || null, t.st || "", [t.bt ? "Bảo trì gần nhất " + dmy(t.bt) : "", +t.chuKy ? "chu kỳ " + t.chuKy + " ngày" : "", t.note || ""].filter(Boolean).join("; ")]) : [[1, "", "Máy thổi màng PE", "Xưởng PE"], [2, "", "Máy in bao bì PE", "Xưởng PE"], [3, "", "Máy cắt dán túi PE", "Xưởng PE"]], (S.thietbi || []).length ? 2 : 8);
     label(w3, "3.2 Hạng mục sửa chữa thường xuyên theo định mức (công/xe)"); table(w3, dmCols(DM_COLS.sc), dmRows(DM_COLS.sc, D.sc));
     const sc3 = []; (per.vtDX || []).forEach(v => sc3.push(["Đội xe - Cơ khí", v.nd, v.dvt || "", +v.kl || null, +v.dg || null, (+v.kl && +v.dg) ? Math.round(v.kl * v.dg) : +v.tt || null, v.gc || ""]));
     ((per.pe || {}).vt || []).forEach(v => sc3.push(["Xưởng PE", v.nd, v.dvt || "", +v.kl || null, +v.dg || null, (+v.kl && +v.dg) ? Math.round(v.kl * v.dg) : +v.tt || null, v.gc || ""]));
@@ -3018,6 +3480,7 @@ async function exportDanhMuc() {
     if (B) B.nl.forEach(r => v4.push(["", r.kho || r.ten, "kg", null, r.cuoi, "Nguyên liệu xưởng PE"]));
     [["Dầu DO", "lít"], ["Nhớt hộp số (hh)", "lít"], ["Nhớt bôi trơn động cơ (bd)", "lít"], ["Mỡ bơm", "kg"]].forEach(([t, d]) => v4.push(["", t, d, null, null, "Nhiên liệu vận chuyển"]));
     const seen4 = new Set(); (per.vtDX || []).concat((per.pe || {}).vt || []).forEach(v => { const k = (v.nd || "").trim().toLowerCase(); if (!k || seen4.has(k)) return; seen4.add(k); v4.push(["", v.nd, v.dvt || "", +v.dg || null, null, "Vật tư sửa chữa"]); });
+    if ((S.vattu || []).length) { v4.length = 0; khoStock().forEach(m => v4.push([m.v.ma || "", m.v.ten || "", m.v.dvt || "", +m.v.dg || null, m.ton, m.v.nhom || ""])); }   // V22.436: danh mục Kho vật tư
     table(w4, [["STT"], ["Mã vật tư"], ["Tên vật tư"], ["ĐVT"], ["Đơn giá (đ)", "#,##0"], ["Tồn kho", "#,##0.##"], ["Nhóm"], ["Ghi chú"]], v4.map((r, i) => [i + 1].concat(r)), 5);
     status.push([v4.length + " vật tư; cần bổ sung mã kho, giá"]);
     /* 5. Sản phẩm PE */
@@ -3118,7 +3581,7 @@ function bKyLuong() {
 }
 
 /* ================= DANH MỤC ================= */
-const DM_TABS = [["staff", "Nhân sự"], ["bank", "Tài khoản NH"], ["xe", "Xe"], ["dongia", "Đơn giá VC"], ["dm", "Định mức 2026"], ["cv", "Công việc & SP PE"], ["kids", "Con CNV"], ["params", "Tham số & người ký"], ["roles", "Tài khoản"]];
+const DM_TABS = [["staff", "Nhân sự"], ["bank", "Tài khoản NH"], ["xe", "Xe"], ["dongia", "Đơn giá VC"], ["dm", "Định mức 2026"], ["cv", "Công việc & SP PE"], ["kids", "Con CNV"], ["thietbi", "Máy móc, thiết bị"], ["vattu", "Vật tư kho"], ["params", "Tham số & người ký"], ["roles", "Tài khoản"]];
 function colsFor(tab) {
   const toOpts = S.cfg.to.map(t => t.ma);
   return {
@@ -3126,6 +3589,8 @@ function colsFor(tab) {
     xe: [["ma", "Mã xe", "text", 8], ["bs", "Biển số", "text", 11], ["loai", "Loại xe", "text", 24], ["lai", "MSNV lái chính", "text", 10], ["maCan", "Mã trên phần mềm cân", "text", 9]],
     kids: [["ten", "Họ tên cháu", "text", 18], ["ns", "Ngày sinh", "date", 10], ["ms", "MSNV CNV", "text", 8], ["qh", "Quan hệ", ["Cha", "Mẹ"], 6], ["cha", "Họ tên cha", "text", 15], ["dvCha", "Đơn vị cha", "text", 9], ["me", "Họ tên mẹ", "text", 15], ["dvMe", "Đơn vị mẹ", "text", 9], ["gui", "Đang gửi trẻ", "bool", 6]],
     cv: [["ma", "Mã", "text", 9], ["ten", "Tên công việc", "text", 28], ["dvt", "ĐVT", "text", 6], ["dg", "Đơn giá (số hoặc DGCONG/DGHS1/CATMD/NH3)", "text", 10], ["cach", "Cách tính", ["SLxDG", "SLxHSxDG"], 9], ["cot", "Cột bảng lương", ["RX_TAP", "CK", "KHAC", "NGOAI", "KT_THUE", "KT_KHAC"], 9]],
+    thietbi: [["ma", "Mã thiết bị", "text", 9], ["ten", "Tên thiết bị", "text", 22], ["noi", "Nơi sử dụng", ["Xưởng PE", "Đội xe", "Cơ khí", "Nhà máy Bố Lá – Ly Tâm", "Nhà máy Cuaparis", "Trạm XLNT", "Khác"], 12], ["hang", "Hãng / Model", "text", 12], ["ts", "Thông số kỹ thuật", "text", 16], ["nam", "Năm SD", "num", 5], ["ng", "Nguyên giá (đ)", "num", 10], ["bt", "Bảo trì gần nhất", "date", 10], ["chuKy", "Chu kỳ bảo trì (ngày)", "num", 6], ["st", "Tình trạng", ["Đang hoạt động", "Cần kiểm tra", "Đang sửa chữa", "Ngừng sử dụng"], 11], ["note", "Ghi chú", "text", 14]],
+    vattu: [["ma", "Mã vật tư", "text", 9], ["ten", "Tên vật tư", "text", 26], ["nhom", "Nhóm", "text", 16], ["dvt", "ĐVT", "text", 5], ["dg", "Đơn giá (đ)", "num", 9], ["ton0", "Tồn đầu (khi bắt đầu theo dõi)", "num", 9], ["min", "Tồn tối thiểu", "num", 7], ["note", "Ghi chú", "text", 14]],
     sp: [["ma", "Mã SP", "text", 7], ["ten", "Tên sản phẩm", "text", 26], ["dvt", "ĐVT", "text", 5], ["dg", "Đơn giá (đ)", "num", 9]],
   }[tab];
 }
@@ -3156,6 +3621,12 @@ function vDanhMuc() {
   }
   if (tab === "dongia") body = `<div class="tw"><table class="t" id="dgt"><thead><tr><th>Đội sản xuất</th>${c.nm.map((n, j) => `<th><input data-nm="${j}" value="${h(n)}" ${dis} aria-label="Tên nhà máy ${j + 1}"></th>`).join("")}<th></th></tr></thead><tbody>${c.doi.map(d => `<tr><td><input data-k="ten" value="${h(d.ten)}" ${dis}></td>${c.nm.map((_, j) => `<td><input data-j="${j}" type="number" class="mono" value="${d.dg[j] || 0}" ${dis}></td>`).join("")}<td><button class="btn ghost sm danger" data-del ${dis}>✕</button></td></tr>`).join("")}</tbody></table></div>
     <label class="field" style="margin-top:12px;max-width:520px"><span>Nguồn là nhà máy (chở mủ tạp, vật tư về NM — tính lương theo công), cách nhau bởi dấu phẩy</span><input id="dg-nm2" value="${h(c.nguonNM.join(", "))}" ${dis}></label><p class="hint">Đổi tên đội/nhà máy sẽ không đổi tên trên các chuyến đã nhập.</p>`;
+  if (tab === "thietbi" || tab === "vattu") {   // V22.436
+    const rows = tab === "thietbi" ? S.thietbi : S.vattu;
+    body = `<p class="hint" style="margin-top:0">${tab === "thietbi" ? "Dùng cho Cơ khí › Lệnh sửa chữa (chọn thiết bị, cảnh báo đến hạn bảo trì theo chu kỳ) và Xưởng PE › Lệnh sản xuất (máy sản xuất). Nghiệm thu lệnh <b>Bảo dưỡng định kỳ</b> tự cập nhật ngày bảo trì gần nhất." : "Dùng cho Kho vật tư: tồn hiện tại = tồn đầu + nhập + thu hồi − xuất. Mã vật tư không đổi sau khi đã có phiếu kho."}</p>`
+      + (S.canEdit && !rows.length ? `<div class="row" style="margin-bottom:10px"><button class="btn sm acc" id="dm-mau">⇩ Nạp ${tab === "thietbi" ? "3 thiết bị Xưởng PE" : "8 vật tư"} từ file danh mục 11/2026</button><span class="hint">Nạp vào bảng rồi bấm <b>Lưu danh mục</b>.</span></div>` : "")
+      + editTable("dmt", colsFor(tab), rows.length ? rows : [{}], dis);
+  }
   if (tab === "dm") body = dmTabHTML(c, dis);
   if (tab === "cv") body = `<h3 style="font-size:13px">Công việc phát sinh</h3>${editTable("dmt", colsFor("cv"), c.cv, dis)}<h3 style="font-size:13px;margin-top:18px">Sản phẩm xưởng PE</h3>${editTable("dmt2", colsFor("sp"), c.sp, dis)}`;
   if (tab === "params") {
@@ -3174,7 +3645,7 @@ function vDanhMuc() {
     <div class="tw"><table class="t" id="rlt"><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Gắn MSNV (để xem sản lượng của mình)</th><th></th></tr></thead><tbody>${ent.length ? ent.map(([uid, r]) => `<tr data-uid-row="${h(uid)}"><td>${U(uid)}</td><td><select data-r="role" ${dis}>${Object.entries(ROLE).map(([k, t]) => `<option value="${k}" ${k === r.role ? "selected" : ""}>${t}</option>`).join("")}</select></td><td><select data-r="ms" ${dis}><option value="">—</option>${S.staff.map(s => `<option value="${h(s.ms)}" ${s.ms === r.ms ? "selected" : ""}>${h(s.ms)} · ${h(s.ten)}</option>`).join("")}</select></td><td><button class="btn ghost sm danger" data-rdel ${dis}>✕</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty">Chưa gắn tài khoản nào.</td></tr>`}</tbody></table></div>
     ${S.canEdit ? `<div class="field" style="margin-top:12px;max-width:420px;position:relative"><span>${IS_PHR ? "Thêm tài khoản (gõ tên đăng nhập hoặc email tài khoản PHR)" : "Thêm tài khoản (gõ tên hoặc email người trong công ty)"}</span><input id="rl-q" autocomplete="off"><div id="rl-hits" class="list" style="margin-top:6px"></div></div>` : ""}`;
   }
-  const saveBtn = S.canEdit && tab !== "roles" ? `<div class="row" style="margin-top:12px">${["staff", "xe", "kids", "dongia", "cv"].includes(tab) ? `<button class="btn" id="dm-add">Thêm dòng</button>` : ""}<span style="flex:1"></span><button class="btn pri" id="dm-save">Lưu danh mục</button></div>` : "";
+  const saveBtn = S.canEdit && tab !== "roles" ? `<div class="row" style="margin-top:12px">${["staff", "xe", "kids", "dongia", "cv", "thietbi", "vattu"].includes(tab) ? `<button class="btn" id="dm-add">Thêm dòng</button>` : ""}<span style="flex:1"></span><button class="btn pri" id="dm-save">Lưu danh mục</button></div>` : "";
   return topbar("Danh mục") + `<div class="row" style="margin-bottom:12px"><button class="btn acc" id="dm-xls">⇩ Xuất file dữ liệu danh mục (Excel – 10 nhóm)</button><span class="hint" id="ex-msg"></span><span class="hint">Nhân sự, phương tiện, máy móc, vật tư, sản phẩm PE, BOM, định mức, tiền lương, KPI, quy trình phê duyệt</span></div>${S.canEdit ? "" : `<div class="banner info">Chỉ Phòng PT&QLKCN (quyền Editor) sửa được danh mục.</div>`}<div class="tabs2">${DM_TABS.map(([k, t]) => `<button data-dm="${k}" aria-selected="${tab === k}">${t}</button>`).join("")}</div><div class="card">${body}${saveBtn}</div>`;
 }
 /* nhập số tài khoản từ danh sách chuyển khoản (theo mã nhân viên) */
@@ -3434,6 +3905,7 @@ function bDanhMuc() {
   const dx = $("#dm-xls"); if (dx) dx.onclick = exportDanhMuc;
   const bki = $("#bk-imp"); if (bki) bki.onclick = bkImport; const xta = $("#xe-tap"); if (xta) xta.onclick = xeTapAdd; const xbs = $("#xe-bs"); if (xbs) xbs.onclick = xeBsImport; const hsi = $("#hs-imp"); if (hsi) hsi.onclick = hsImport; const dma = $("#dm-apply"); if (dma) dma.onclick = dmApply; const dmr = $("#dm-reset"); if (dmr) dmr.onclick = async () => { try { await S.db.doc("config/main").update({ dm: { __delete__: true } }); } catch (_) { await S.db.doc("config/main").update({ dm: null }); } toast("Đã trả về định mức QĐ 867"); };
   $$("[data-dm]").forEach(b => b.onclick = () => { S.dm = b.dataset.dm; render(); });
+  const mau = $("#dm-mau"); if (mau) mau.onclick = () => { const tab = S.dm, L = tab === "thietbi" ? TB_MAU.map(x => Object.assign({ st: "Đang hoạt động" }, x)) : VT_MAU; const tb = $("#dmt tbody"); tb.innerHTML = $("tbody", (() => { const d = document.createElement("div"); d.innerHTML = editTable("dmt", colsFor(tab), L, ""); return d; })()).innerHTML; $$("[data-del]").forEach(b => b.onclick = () => b.closest("tr").remove()); mau.disabled = true; toast("Đã nạp vào bảng – bấm Lưu danh mục"); };
   const delRow = () => $$("[data-del]").forEach(b => b.onclick = () => b.closest("tr").remove()); delRow();
   const lf = $("#logo-file"); if (lf) lf.onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 2 * 1024 * 1024) return toast("Logo tối đa 2 MB", true);
     try { const r = await S.assets.upload(f, { type: f.type }); await S.db.doc("config/main").update({ logo: r.id }); toast("Đã cập nhật logo"); } catch (err) { toast("Không tải được logo: " + (err.code || err.message), true); } };
@@ -3448,6 +3920,7 @@ function bDanhMuc() {
       if (tab === "dm") await S.db.doc("config/main").update({ dm: dmRead() });
       if (tab === "xe") await S.db.doc("config/xe").set({ list: readTable("dmt", colsFor("xe")).filter(r => r.ma) });
       if (tab === "kids") await S.db.doc("config/kids").set({ list: readTable("dmt", colsFor("kids")).filter(r => r.ten) });
+      if (tab === "thietbi" || tab === "vattu") { const list = readTable("dmt", colsFor(tab)).filter(r => r.ma || r.ten); if (tab === "vattu") { const nm0 = list.filter(r => !r.ma); if (nm0.length) throw new Error("Vật tư chưa có mã: " + nm0.map(r => r.ten).join(", ")); } const ks = list.map(r => r.ma).filter(Boolean), dup = ks.filter((m, i, a) => a.indexOf(m) !== i); if (dup.length) throw new Error("Mã trùng: " + [...new Set(dup)].join(", ")); await S.db.doc("config/" + tab).set({ list }); }
       if (tab === "dongia") { const nms = $$("[data-nm]").map(i => i.value.trim()); const doi = $$("#dgt tbody tr").map(tr => ({ ten: $("[data-k=ten]", tr).value.trim(), dg: nms.map((_, j) => +$(`[data-j="${j}"]`, tr).value || 0) })).filter(d => d.ten); await S.db.doc("config/main").update({ nm: nms, doi, nguonNM: $("#dg-nm2").value.split(",").map(s => s.trim()).filter(Boolean) }); }
       if (tab === "cv") { const cv = readTable("dmt", colsFor("cv")).filter(r => r.ma).map(r => { const old = S.cfg.cv.find(x => x.ma === r.ma) || {}; return Object.assign({ to: old.to || [] }, r, { dg: /^\d+(\.\d+)?$/.test(r.dg) ? +r.dg : r.dg }); }); await S.db.doc("config/main").update({ cv, sp: readTable("dmt2", colsFor("sp")).filter(r => r.ma) }); }
       if (tab === "params") { const p = {}; $$("[data-p]").forEach(i => { const v = i.value.trim(); p[i.dataset.p] = /^-?\d+([.,]\d+)?$/.test(v) && !["vung", "ndCK", "ndCKPE", "nganHang", "diaDanhCK"].includes(i.dataset.p) ? +v.replace(",", ".") : v; }); const sg = {}; $$("[data-sg]").forEach(tr => { sg[tr.dataset.sg] = { t: $("[data-s=t]", tr).value.replace(/\s*\/\s*/g, "\n"), n: $("[data-s=n]", tr).value, cv: $("[data-s=cv]", tr).value }; }); const muaBao = readTable("mbt", [["tu", "", "date"], ["den", "", "date"], ["ghiChu", "", "text"]]).filter(r => r.tu && r.den);
@@ -3471,7 +3944,7 @@ function bDanhMuc() {
 }
 
 /* ================= ĐỊNH MỨC NHÂN CÔNG · CHI PHÍ SỬA CHỮA · NHIÊN LIỆU · NỘI DUNG KHÁC (QĐ 867/QĐ-CSPH) ================= */
-const VIEWS2 = [["dinh-muc-nc", "Định mức nhân công"], ["sua-chua", "Chi phí sửa chữa"], ["nhien-lieu", "Nhiên liệu vận chuyển"], ["noi-dung-khac", "Nội dung khác"]];
+const VIEWS2 = [["dinh-muc-nc", "Định mức nhân công"], ["sua-chua", "Chi phí sửa chữa"], ["nhien-lieu", "Nhiên liệu vận chuyển"], ["noi-dung-khac", "Nội dung khác"], ["tong-quan", "Tổng quan"], ["co-khi", "Cơ khí"], ["lenh-sx", "Lệnh sản xuất PE"], ["kho", "Kho vật tư"], ["phe-duyet", "Phê duyệt"], ["kpi", "Báo cáo & KPI"]];
 function dmPeRow(D, sp) {
   const n = khongDau(((sp && sp.ten) || "") + " " + ((sp && sp.ma) || "")).toLowerCase(), row = /0[,.]?04(?!\d)|004/.test(n) ? D.pe[0] : /0[,.]?13(?!\d)|013/.test(n) ? D.pe[1] : /tham\s*(lot|trong|xanh)/.test(n) ? D.pe[2] : /tham\s*trum/.test(n) ? D.pe[3] : null;
   return row ? { row, inn: /\bin\b|co in|in nhan/.test(n) && !/khong in/.test(n) && !!row.inn } : null;
