@@ -230,6 +230,25 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
 .banner.blk{display:block;line-height:1.5}
 .ocr-img{margin:6px 0 4px;font-size:13px}.ocr-img summary{cursor:pointer;font-weight:600;color:var(--primary)}.ocr-img img{display:block;max-width:100%;max-height:70vh;margin-top:6px;border:1px solid var(--line,#ddd);border-radius:8px;object-fit:contain}
 .t td.mono{white-space:nowrap}
+
+/* V22.437 – menu dọc (mục lớn) + menu ngang (chức năng) */
+.nav.mods a .mi{width:22px;text-align:center;font-size:16px;flex:none}
+.app.inhost .side{padding-top:12px}
+.htabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:-6px 0 16px}
+.htabs a{display:flex;align-items:center;gap:7px;padding:9px 13px;color:var(--fg);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:8px 8px 0 0}
+.htabs a:hover{background:var(--surface-2)}
+.htabs a svg{width:18px;height:18px}
+.htabs a[aria-current="page"]{color:var(--primary);border-bottom-color:var(--primary);background:var(--primary-soft)}
+.htabs a .badge{margin-left:2px}
+.modstrip{display:none}
+@media (max-width:760px){
+  .htabs{display:none}
+  .modstrip{display:flex;gap:6px;overflow-x:auto;margin:-4px -16px 12px;padding:0 16px 6px;scrollbar-width:none}
+  .modstrip::-webkit-scrollbar{display:none}
+  .modstrip a{flex:none;display:flex;align-items:center;gap:5px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--fg);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+  .modstrip a[aria-current="page"]{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+  .modstrip a .badge{font-size:10px;padding:0 5px}
+}
 </style>
 <div id="root"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1695,6 +1714,7 @@ const unitTos = () => unit() === "PE" ? ["PE"] : ((S.cfg && S.cfg.to) || []).map
 const inUnit = ms => { const s = staffBy(ms); return s ? unitTos().includes(s.to) : unit() === "DX"; };
 const UNIT_VIEWS = ["nhap", "duyet", "san-luong", "theo-ngay", "ky-luong"];
 function unitBar() {
+  return "";   // V22.437: chọn khu dữ liệu bằng menu dọc “Đội xe” / “Xưởng PE”
   if (!S.cfg || !UNIT_VIEWS.includes(curView())) return "";
   return `<div class="row" role="tablist" aria-label="Khu dữ liệu" style="gap:8px;margin:0 0 16px;flex-wrap:nowrap">${UNITS.map(([k, t, ic]) => `<button type="button" role="tab" class="btn${unit() === k ? " pri" : ""}" aria-selected="${unit() === k}" data-unit="${k}" style="flex:1;justify-content:center;font-size:15px;padding:12px 10px">${ic} ${t}</button>`).join("")}</div>`;
 }
@@ -1828,12 +1848,25 @@ function shell(inner) {
   const badge = R && canApprove() ? (R.pending.trips + R.pending.ps + R.pending.pe + R.pending.nghi) : 0;
   const link = (v, t) => `<a href="#${v}" ${cur === v ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[v]}</svg><span>${t}</span>${v === "duyet" && badge ? `<span class="badge">${badge}</span>` : ""}</a>`;
   const navs = VIEWS.filter(v => vs.includes(v[0])).map(v => link(v[0], v[1])).join("");
-  return `<div class="app"><aside class="side">${brandHTML()}
-  <nav class="nav">${navs}</nav>
-  <div class="who">${S.meAvatar ? `<img src="${h(S.meAvatar)}" alt="">` : `<span class="av">${h((S.meName || "?").trim().charAt(0).toUpperCase())}</span>`}<div><b>${h(S.meName || "Bạn")}</b><small>${ROLE[role()]}${myMs() ? " · " + h(myMs()) : ""}</small></div></div></aside>
-  <main class="main">${unitBar()}${inner}</main><nav class="mobnav">${navs}</nav></div>`;
+  /* V22.437: menu dọc = các mục lớn (Tổng quan, Đội xe, Cơ khí, Xưởng PE…); menu ngang = chức năng (Nhập liệu, Xác nhận, Sản lượng…) */
+  /* “Đội xe” = dữ liệu Đội xe - Cơ khí, “Xưởng PE” = dữ liệu Xưởng PE (thay cho thanh chọn khu dữ liệu) */
+  const dxV = VIEWS.map(v => v[0]).filter(v => vs.includes(v)), opP = (S.ops || []).filter(o => (o.t === "wo" || o.t === "lsx") && (o.st === "cho" || o.st === "ntu")).length;
+  if (cur === "lenh-sx" && unit() !== "PE") S.unit = "PE";
+  const u = unit(), inF = dxV.includes(cur) || cur === "lenh-sx";
+  if (inF) S["_last" + u] = cur;
+  const lastOf = uu => { const l = S["_last" + uu]; return l && (dxV.includes(l) || (uu === "PE" && l === "lenh-sx" && vs.includes(l))) ? l : dxV[0]; };
+  const mods = MODS.filter(m => m[0] === "dx" ? dxV.length : m[0] === "lsx" ? dxV.length || vs.includes("lenh-sx") : vs.includes(m[3])).map(([k, t, ic, v]) => {
+    const mu = k === "dx" ? "DX" : k === "lsx" ? "PE" : "", href = mu ? lastOf(mu) || v : v, on = mu ? inF && u === mu : cur === v, b = k === "pd" && canApprove() ? opP : mu && R && canApprove() ? (mu === "PE" ? R.pending.pe : R.pending.trips + R.pending.ps + R.pending.nghi) : 0;
+    return `<a href="#${href}" ${mu ? `data-modu="${mu}"` : ""} ${on ? 'aria-current="page"' : ""}><span class="mi">${ic}</span><span>${t}</span>${b ? `<span class="badge">${b}</span>` : ""}</a>`; }).join("");
+  const HT = VIEWS.filter(v => vs.includes(v[0])); if (u === "PE" && vs.includes("lenh-sx")) HT.splice(HT.findIndex(v => v[0] === "danh-muc") < 0 ? HT.length : HT.findIndex(v => v[0] === "danh-muc"), 0, ["lenh-sx", "Lệnh sản xuất"]);
+  const htabs = HT.map(v => `<a href="#${v[0]}" ${cur === v[0] ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[v[0]] || '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'}</svg><span>${v[1]}</span>${v[0] === "duyet" && badge ? `<span class="badge">${badge}</span>` : ""}</a>`).join("");
+  return `<div class="app${IS_PHR ? " inhost" : ""}"><aside class="side">${IS_PHR ? "" : brandHTML()}
+  <nav class="nav mods">${mods}</nav>
+  ${IS_PHR ? "" : `<div class="who">${S.meAvatar ? `<img src="${h(S.meAvatar)}" alt="">` : `<span class="av">${h((S.meName || "?").trim().charAt(0).toUpperCase())}</span>`}<div><b>${h(S.meName || "Bạn")}</b><small>${ROLE[role()]}${myMs() ? " · " + h(myMs()) : ""}</small></div></div>`}</aside>
+  <main class="main"><nav class="modstrip">${mods}</nav><nav class="htabs">${htabs}</nav>${unitBar()}${inner}</main><nav class="mobnav">${navs}</nav></div>`;
 }
 const APP_NAME = "Hệ thống quản lý điều hành sản xuất", APP_SUB = "Đội xe - Cơ khí - PE";
+const MODS = [["tq", "Tổng quan", "📊", "tong-quan"], ["dx", "Đội xe", "🚚", ""], ["lsx", "Xưởng PE", "🏭", "lenh-sx"], ["ck", "Cơ khí", "🛠", "co-khi"], ["kho", "Kho vật tư", "📦", "kho"], ["pd", "Phê duyệt", "✅", "phe-duyet"], ["dm", "Định mức", "👷", "dinh-muc-nc"], ["sc", "Sửa chữa TX", "🔧", "sua-chua"], ["nl", "Nhiên liệu", "⛽", "nhien-lieu"], ["kpi", "Báo cáo & KPI", "📈", "kpi"], ["khac", "Khác", "📋", "noi-dung-khac"]];   // V22.437
 /* Logo mặc định: VRG Phước Hòa (thay được ở Danh mục › Tham số › Logo đơn vị) */
 const PHR_LOGO = "data:image/png;base64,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";
 const IS_PHR = !!window.PHR_HOST;   // chạy trong Hệ thống PHR (máy chủ Apps Script, dữ liệu trên Google Drive)
@@ -1844,7 +1877,7 @@ function logoHTML(sz) {
 function brandHTML() { return `<div class="brand">${logoHTML(40)}<div><b>${APP_NAME}</b><span>${APP_SUB}</span></div></div>`; }
 function topbar(title, extra = "") {
   const lk = locked();
-  return `<div class="mobbrand">${logoHTML(30)}<div><b>${APP_NAME}</b><span>${APP_SUB}</span></div></div><div class="topbar"><h1>${h(title)}</h1><span class="sp"></span>${extra}
+  return `${IS_PHR ? "" : `<div class="mobbrand">${logoHTML(30)}<div><b>${APP_NAME}</b><span>${APP_SUB}</span></div></div>`}<div class="topbar"><h1>${h(title)}</h1><span class="sp"></span>${extra}
   <div class="ky"><label for="ky">Tính lương</label><input id="ky" type="month" value="${S.ky}"></div>
   <span class="lockpill ${lk ? "locked" : "open"}">${lk ? "Đã khóa" : "Đang mở"}</span></div>
   ${S.period && S.period.sample ? `<div class="banner info"><b>Kỳ mẫu.</b> Dữ liệu tháng 10/2026 dựng từ hồ sơ để đối chiếu (tổng lương 551.077.298 đ). Chuyến xe đã gộp theo lái xe × đội × nhà máy.</div>` : ""}
@@ -1853,6 +1886,10 @@ function topbar(title, extra = "") {
 function curView() { const v = location.hash.slice(1); const vs = viewsFor(); return vs.includes(v) ? v : vs[0]; }
 function bindCommon() {
   const k = $("#ky"); if (k) k.onchange = () => { if (!k.value) return; S.ky = k.value; S.nh.date = null; subKy(); render(); };
+  $$("[data-modu]").forEach(a => a.addEventListener("click", ev => {   // V22.437: menu dọc Đội xe / Xưởng PE đổi khu dữ liệu
+    const nu = a.dataset.modu, same = location.hash === a.getAttribute("href");
+    if (unit() !== nu) { S.unit = nu; try { localStorage.setItem("phr_sx_unit", nu); } catch (_) { } if (S.nh && S.nh.ms && (S.nh.ms === "__chung" ? nu === "PE" : !inUnit(S.nh.ms))) S.nh.ms = ""; S.slTo = null; S.slOpen = null; S.dv = null; S._view = null; if (same) { ev.preventDefault(); render(); window.scrollTo(0, 0); } }
+  }));
   $$("[data-unit]").forEach(b => b.onclick = () => { if (unit() === b.dataset.unit) return; S.unit = b.dataset.unit; try { localStorage.setItem("phr_sx_unit", S.unit); } catch (_) { }
     if (S.nh && S.nh.ms && (S.nh.ms === "__chung" ? S.unit === "PE" : !inUnit(S.nh.ms))) S.nh.ms = ""; S.slTo = null; S.slOpen = null; S.dv = null; S._view = null; render(); window.scrollTo(0, 0); });
 }
