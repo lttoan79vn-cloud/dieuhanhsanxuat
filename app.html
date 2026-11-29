@@ -475,6 +475,7 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
     async can(what) { const m = await user.me(); return what === "data.write" ? m.appRole !== "cn" : m.isOwner; },
     async profiles(ids) { try { const r = await call("names", { ids }); return r.names || {}; } catch (_) { return {}; } },
     async accts() { const r = await call("accts", {}); if (!r.ok) throw Object.assign(new Error(r.msg || "Máy chủ chưa hỗ trợ"), { code: r.code }); return r.users || []; },   // V22.438
+    async setPw(email, salt, hash) { const r = await call("setPw", { email, salt, hash }); if (!r.ok) throw Object.assign(new Error(r.msg || "Không cấp được mật khẩu tạm"), { code: r.code }); return r; },   // V22.439
     async grant(email, perm, status) { const r = await call("grant", { email, perm, status }); if (!r.ok) throw Object.assign(new Error(r.msg || "Không cấp được quyền"), { code: r.code }); return r; },
     async search(q) { try { const r = await call("users", { q: q || "" }); return (r.users || []).map(u => ({ id: u.email, name: u.name + (u.name !== u.email ? " · " + u.email : ""), avatarUrl: "" })); } catch (_) { return []; } }
   };
@@ -2378,21 +2379,56 @@ const VT_MAU = [["NL-LDPE", "Hạt nhựa LDPE (0374/0474)", "kg", "Nguyên li�
 /* V22.438 – tài khoản đăng ký trên trang Điều hành SX: Phòng PT&QLKCN cấp quyền mục Sản xuất, thu hồi / phục hồi */
 async function sxaLoad() {
   const box = $("#sxa-box"); if (!box || !S.user || !S.user.accts) return;
-  let L; try { L = await S.user.accts(); } catch (e) { if ($("#sxa-box")) $("#sxa-box").innerHTML = `<div class="banner warn">Không tải được danh sách (${h(e.message)}). Cần cập nhật Code.gs bản V22.438.</div>`; return; }
+  let L; try { L = await S.user.accts(); } catch (e) { if ($("#sxa-box")) $("#sxa-box").innerHTML = `<div class="banner warn">Không tải được danh sách (${h(e.message)}). Cần cập nhật Code.gs bản V22.439.</div>`; return; }
   if (!$("#sxa-box")) return;
-  const PN = { none: "Chưa cấp (ẩn)", view: "Chỉ xem", edit: "Biên tập" };
-  L.sort((a, b) => (b.scope === "sx") - (a.scope === "sx") || (a.perm === "none" ? -1 : 0) - (b.perm === "none" ? -1 : 0) || String(b.createdAt).localeCompare(String(a.createdAt)));
-  const pend = L.filter(u => u.scope === "sx" && u.perm === "none" && u.status !== "revoked").length;
-  $("#sxa-box").outerHTML = `${pend ? `<div class="banner warn">${pend} tài khoản mới đăng ký đang chờ cấp quyền.</div>` : ""}<div class="tw"><table class="t" id="sxa-t"><thead><tr><th>Tài khoản</th><th>Loại</th><th>Đăng ký lúc</th><th>Đăng nhập gần nhất</th><th>Quyền mục Sản xuất</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-  ${L.map(u => `<tr data-em="${h(u.email)}"><td><b>${h(u.name || u.email)}</b>${u.name ? `<br><span class="hint">${h(u.email)}</span>` : ""}</td><td>${u.scope === "sx" ? `<span class="chip cho">Chỉ Điều hành SX</span>` : `<span class="chip ok">Tài khoản PHR</span>`}</td><td>${tm(u.createdAt)}</td><td>${tm(u.lastLogin)}</td>
+  const PN = { none: "Chưa cấp (ẩn)", view: "Chỉ xem", edit: "Biên tập" }, kd = x => khongDau(x).toLowerCase().replace(/\s+/g, " ").trim();
+  const match = u => { const st = S.staff.filter(x => x.tt !== "Nghỉ"); return (u.ms && st.find(x => String(x.ms).toLowerCase() === String(u.ms).toLowerCase())) || (u.fullname && st.find(x => kd(x.ten) === kd(u.fullname))) || null; };
+  L.sort((a, b) => (!!b.resetReq - !!a.resetReq) || ((b.scope === "sx" && b.perm === "none") - (a.scope === "sx" && a.perm === "none")) || (b.scope === "sx") - (a.scope === "sx") || String(b.createdAt).localeCompare(String(a.createdAt)));
+  const pend = L.filter(u => u.scope === "sx" && u.perm === "none" && u.status !== "revoked").length, rr = L.filter(u => u.resetReq).length;
+  const stOpts = (sel) => `<option value="">— Chưa gắn —</option>${S.staff.filter(x => x.tt !== "Nghỉ").map(x => `<option value="${h(x.ms)}" ${x.ms === sel ? "selected" : ""}>${h(x.ms)} · ${h(x.ten)}</option>`).join("")}`;
+  $("#sxa-box").outerHTML = `<div id="sxa-wrap">${pend ? `<div class="banner warn">${pend} tài khoản mới đăng ký đang chờ cấp quyền.</div>` : ""}${rr ? `<div class="banner bad">${rr} tài khoản yêu cầu cấp lại mật khẩu – bấm <b>🔑 Mật khẩu tạm</b>.</div>` : ""}<div id="sxa-pw"></div>
+  <div class="tw"><table class="t" id="sxa-t"><thead><tr><th>Tài khoản</th><th>Loại</th><th>Gắn nhân sự (MSNV)</th><th>Đăng ký / đăng nhập</th><th>Quyền mục Sản xuất</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+  ${L.map(u => { const m = match(u), msCur = (S.roles[u.email] || {}).ms || (m ? m.ms : ""); return `<tr data-em="${h(u.email)}"${u.resetReq ? ' style="background:#fff7ed"' : ""}><td><b>${h(u.fullname || u.name || u.email)}</b><br><span class="hint">${u.phone ? "📱 " + h(u.phone) : h(u.email)}${u.ms ? " · MSNV khai: " + h(u.ms) : ""}</span>${u.resetReq ? `<br><span class="chip huy">Yêu cầu cấp lại mật khẩu ${tm(u.resetReq)}</span>` : ""}${u.mustChange ? `<br><span class="chip cho">Đang dùng mật khẩu tạm</span>` : ""}</td>
+    <td>${u.scope === "sx" ? `<span class="chip cho">${u.phone ? "SĐT · " : ""}Chỉ Điều hành SX</span>` : `<span class="chip ok">Tài khoản PHR</span>`}</td>
+    <td><select data-gms style="max-width:210px">${stOpts(msCur)}</select>${m ? `<br><span class="hint">✓ khớp nhân sự: ${h(m.ten)}</span>` : u.scope === "sx" ? `<br><span class="hint" style="color:var(--warn)">chưa thấy trong danh mục nhân sự</span>` : ""}</td>
+    <td class="hint">ĐK ${tm(u.createdAt)}<br>ĐN ${tm(u.lastLogin)}</td>
     <td><select data-gp>${Object.entries(PN).map(([k, t]) => `<option value="${k}" ${k === u.perm ? "selected" : ""}>${t}</option>`).join("")}</select></td>
-    <td>${u.scope === "sx" ? `<select data-gs><option value="active" ${u.status !== "revoked" ? "selected" : ""}>Đang dùng</option><option value="revoked" ${u.status === "revoked" ? "selected" : ""}>Thu hồi</option></select>` : `<span class="hint">quản lý ở PHR</span>`}</td>
-    <td><button class="btn sm pri" data-gsave>Lưu</button></td></tr>`).join("") || `<tr><td colspan="7" class="hint">Chưa có tài khoản</td></tr>`}</tbody></table></div>
-  <p class="hint">Sau khi cấp quyền <b>Biên tập</b>, gắn vai trò (Điều hành / Nhập liệu / Công nhân) và mã nhân viên ở bảng phía trên. Tài khoản PHR được cấp quyền ở đây cũng dùng được mục Điều hành sản xuất trong PHR.</p>`;
+    <td>${u.scope === "sx" ? `<select data-gs style="min-width:118px"><option value="active" ${u.status !== "revoked" ? "selected" : ""}>Đang dùng</option><option value="revoked" ${u.status === "revoked" ? "selected" : ""}>Thu hồi</option></select>` : `<span class="hint">quản lý ở PHR</span>`}</td>
+    <td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm pri" data-gsave>Lưu</button>${u.scope === "sx" ? `<button class="btn sm ghost" data-gpw title="Tạo mật khẩu tạm, người dùng phải đổi khi đăng nhập">🔑 Mật khẩu tạm</button>` : ""}</div></td></tr>`; }).join("") || `<tr><td colspan="7" class="hint">Chưa có tài khoản</td></tr>`}</tbody></table></div>
+  <p class="hint">Đối chiếu họ tên, số điện thoại với danh mục Nhân sự rồi cấp quyền. <b>Chỉ xem</b> = công nhân xem sản lượng, tiền lương của mình theo MSNV đã gắn; <b>Biên tập</b> = nhập liệu (đổi vai trò ở bảng phía trên). Tài khoản PHR được cấp quyền ở đây cũng dùng được mục Điều hành sản xuất trong PHR.</p></div>`;
   $$("#sxa-t [data-gsave]").forEach(b => b.onclick = async () => {
-    const tr = b.closest("tr"), em = tr.dataset.em, pm = $("[data-gp]", tr).value, st = $("[data-gs]", tr) ? $("[data-gs]", tr).value : undefined;
-    b.disabled = true; try { await S.user.grant(em, pm, st); toast("Đã cập nhật quyền " + em); if (pm === "edit" && !S.roles[em]) toast("Gắn vai trò, mã nhân viên cho tài khoản ở bảng phía trên"); } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+    const tr = b.closest("tr"), em = tr.dataset.em, pm = $("[data-gp]", tr).value, st = $("[data-gs]", tr) ? $("[data-gs]", tr).value : undefined, ms = $("[data-gms]", tr).value;
+    b.disabled = true;
+    try {
+      await S.user.grant(em, pm, st);
+      const cur = S.roles[em] || {};
+      if (pm !== "none" && (ms !== (cur.ms || "") || !S.roles[em])) { const map = Object.assign({}, S.roles); map[em] = Object.assign({ role: pm === "edit" ? "nhaplieu" : "cn" }, cur, { ms }); await S.db.doc("config/roles").set({ map }); }
+      toast("Đã cập nhật " + em.replace(/@sdt\.phr$/, ""));
+    } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
   });
+  $$("#sxa-t [data-gpw]").forEach(b => b.onclick = async () => {
+    const tr = b.closest("tr"), em = tr.dataset.em, who = $("b", tr).textContent;
+    if (!confirm(`Cấp mật khẩu tạm cho ${who}? Mật khẩu cũ sẽ không dùng được nữa.`)) return;
+    b.disabled = true;
+    try {
+      const A = "abcdefghjkmnpqrstuvwxyz23456789", rnd = crypto.getRandomValues(new Uint8Array(8)), pw = [...rnd].map(x => A[x % A.length]).join("");
+      const sb = crypto.getRandomValues(new Uint8Array(16)), salt = "P" + [...sb].map(x => x.toString(16).padStart(2, "0")).join("");
+      const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]), bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: sb, iterations: 310000, hash: "SHA-256" }, km, 256);
+      const hash = btoa(String.fromCharCode(...new Uint8Array(bits)));
+      await S.user.setPw(em, salt, hash);
+      const ph = em.replace(/@sdt\.phr$/, "");
+      S._sxaPw = { who, ph, pw }; sxaPwShow();
+      toast("Đã cấp mật khẩu tạm");
+    } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+  });
+  sxaPwShow();
+}
+function sxaPwShow() {   // mật khẩu tạm vừa cấp – giữ hiển thị đến khi đóng (không mất khi màn hình vẽ lại)
+  const box = $("#sxa-pw"), d = S._sxaPw; if (!box) return; if (!d) { box.innerHTML = ""; return; }
+  const { who, ph, pw } = d;
+      $("#sxa-pw").innerHTML = `<div class="banner info blk">🔑 Mật khẩu tạm của <b>${h(who)}</b> (${h(ph)}): <code class="mono" style="font-size:18px;background:#fff;padding:2px 10px;border-radius:6px;letter-spacing:1px">${pw}</code> <button class="btn sm" id="sxa-pwc">Sao chép tin nhắn</button><br>Báo cho người dùng qua điện thoại / Zalo. Khi đăng nhập bằng mật khẩu này, chương trình bắt đặt mật khẩu mới. Mật khẩu tạm chỉ hiện một lần. <button class="btn sm ghost" id="sxa-pwx">Đã báo – đóng</button></div>`;
+      $("#sxa-pwx").onclick = () => { S._sxaPw = null; sxaPwShow(); };
+      $("#sxa-pwc").onclick = async () => { const t = `Điều hành sản xuất PHR – mật khẩu tạm của bạn: ${pw}\nĐăng nhập: ${SXA_URL} bằng số điện thoại / tên đăng nhập ${ph}, sau đó đặt mật khẩu mới.`; try { await navigator.clipboard.writeText(t); toast("Đã sao chép – dán vào Zalo gửi người dùng"); } catch (_) { prompt("Sao chép:", t); } };
 }
 /* ================= NHẬP LIỆU ================= */
 function staffOptions(sel) {
