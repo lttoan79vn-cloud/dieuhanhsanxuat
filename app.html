@@ -370,12 +370,21 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
     if (!all.length) return;
     for (let i = 0; i < all.length; i += WMAX) flushOne(all.slice(i, i + WMAX));
   }
+  /* V22.440: lỗi tạm thời của máy chủ (đang đồng bộ, quá tải, mất mạng) → tự gửi lại tối đa 3 lần, không mất dòng đã nhập */
+  const retriable = e => !/khóa|Chỉ |quyền|không hợp lệ|Không có bản ghi|Thiếu kỳ/i.test(String(e && e.message || "")) && (!e || !e.code || ["failed", "unavailable", "net", "bad"].includes(e.code) || /fetch|network|timeout|quá thời gian|đồng bộ/i.test(String(e.message || "")));
+  async function callRetry(fn, args) {
+    for (let i = 0; ; i++) {
+      try { return await call(fn, args); }
+      catch (e) { if (i >= 3 || !retriable(e)) throw e; if (P.status) P.status("offline", "đang gửi lại dữ liệu (lần " + (i + 1) + ")"); await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+    }
+  }
   function flushOne(batch) {
     flushing = flushing.then(async () => {
       const keys = [...new Set(batch.map(b => b.op.key))];
       const before = {}; keys.forEach(k => before[k] = part(k).rev);
       try {
-        const r = await call("write", { ops: batch.map(b => { const o = Object.assign({}, b.op); delete o.key; return o; }) });
+        const r = await callRetry("write", { ops: batch.map(b => { const o = Object.assign({}, b.op); delete o.key; return o; }) });
+        if (P.status) P.status("ok");
         const reload = [];
         keys.forEach(k => {
           const p = part(k), x = (r.revs || {})[k];
@@ -408,7 +417,9 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
   let polling = false;
   async function poll() {
     if (polling || document.visibilityState === "hidden") return;
-    const keys = [...new Set([...subs].map(s => s.key))].filter(k => parts[k] && parts[k].ok && !pending[k]);
+    const subK = [...new Set([...subs].map(s => s.key))], keys = subK.filter(k => parts[k] && parts[k].ok && !pending[k]);
+    const bad = subK.filter(k => parts[k] && !parts[k].ok && parts[k].err && !parts[k].p && !pending[k]);   // V22.440: gói nạp lỗi trước đó → nạp lại, không để màn hình thiếu dữ liệu mãi
+    if (bad.length) load(bad).catch(() => { });
     if (!keys.length) return;
     polling = true;
     try {
