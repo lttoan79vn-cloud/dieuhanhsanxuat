@@ -4347,7 +4347,7 @@ function pbCheck() {
   const v = validateImport(recs);
   v.forEach((x, i) => {
     const o = recs[i], r = o._r, P = o._p; x._p = P; x._r = r;
-    x.err = x.err.map(e => e === "nguồn không có trong danh mục" ? `chưa gán nông trường ${r.nt}` : e === "nhà máy không có trong danh mục" ? `chưa gán nhà máy ${P.code}` : e === "trùng số phiếu trong file" ? "xe này đã có trong phiếu (trùng mã)" : e === "phiếu đã nhập trước đó" ? "đã nhập trước đó" : e);
+    x.err = x.err.map(e => e === "nguồn không có trong danh mục" ? `chưa gán nông trường ${r.nt}` : e === "nhà máy không có trong danh mục" ? `chưa gán nhà máy ${P.code}` : e === "trùng số phiếu trong file" ? "xe này đã có trong phiếu (trùng mã)" : e === "phiếu đã nhập trước đó" ? ((findDup(o.phieu, "") || {}).st === "cho" ? "đã nhập – chờ xác nhận" : "đã nhập & đã xác nhận") : e);
     if (!P.ngay) x.err.unshift("phiếu chưa có ngày");
     r.err = x.err; if (!x.err.length) P.ok++;
   });
@@ -4381,7 +4381,7 @@ function pbRender() {
     ${anyTru ? `<div class="seg" style="margin-top:10px"><button type="button" data-pbqd="0" aria-pressed="${!PB.qd}">Tính lương theo sản lượng mủ nước thực tế</button><button type="button" data-pbqd="1" aria-pressed="${PB.qd}">Theo sản lượng quy đổi (đã trừ tỉ lệ)</button></div>` : ""}
   </div>
   ${PB.list.map(P => pbCard(P)).join("")}
-  <div class="row" style="margin-top:12px;justify-content:flex-end;position:sticky;bottom:0;background:var(--surface);padding:8px 0"><span class="hint">${v.length} dòng · ${ok.length} hợp lệ · ${nm(ok.reduce((a, r) => a + r.kg, 0))} kg. ${canApprove() ? "Các chuyến được xác nhận ngay." : "Các chuyến chờ điều hành xác nhận."} Dòng lỗi được bỏ qua.${(() => { const c = {}; v.forEach(r => (r.err || []).forEach(e => { const k = String(e).replace(/^tài xế .* chưa gắn MSNV.*/, "tài xế chưa gắn MSNV"); c[k] = (c[k] || 0) + 1; })); const L = Object.entries(c).sort((a, b) => b[1] - a[1]); return L.length ? `<br><b style="color:var(--danger,#b42318)">Lý do lỗi: ${L.map(([k, n]) => `${h(k)} (${n} dòng)`).join(" · ")}</b>` : ""; })()}</span><button class="btn pri" id="pb-go" ${ok.length ? "" : "disabled"}>Nhập ${ok.length} chuyến hợp lệ</button></div>` : ""}`;
+  <div class="row" style="margin-top:12px;justify-content:flex-end;position:sticky;bottom:0;background:var(--surface);padding:8px 0"><span class="hint">${v.length} dòng · ${ok.length} hợp lệ · ${nm(ok.reduce((a, r) => a + r.kg, 0))} kg. ${canApprove() ? "Các chuyến được xác nhận ngay." : "Các chuyến chờ điều hành xác nhận."} Dòng lỗi được bỏ qua.${(() => { const c = {}; v.forEach(r => (r.err || []).forEach(e => { const k = String(e).replace(/^tài xế .* chưa gắn MSNV.*/, "tài xế chưa gắn MSNV"); c[k] = (c[k] || 0) + 1; })); const L = Object.entries(c).sort((a, b) => b[1] - a[1]); return L.length ? `<br><b style="color:var(--danger,#b42318)">Lý do lỗi: ${L.map(([k, n]) => `${h(k)} (${n} dòng)`).join(" · ")}</b>` : ""; })()}${(() => { const n = v.filter(r => (r.err || []).includes("đã nhập – chờ xác nhận")).length; return n ? `<br><b style="color:#92400e">${n} chuyến đã có trong chương trình nhưng CHƯA XÁC NHẬN – chưa tính chấm công, sản lượng, lương.</b>` : ""; })()}</span>${(() => { const n = v.filter(r => (r.err || []).includes("đã nhập – chờ xác nhận")).length; return n && canApprove() ? `<button class="btn acc" id="pb-okp">✓ Xác nhận ${n} chuyến đang chờ</button>` : ""; })()}<button class="btn pri" id="pb-go" ${ok.length ? "" : "disabled"}>Nhập ${ok.length} chuyến hợp lệ</button></div>` : ""}`;
   pbBind();
 }
 function pbCard(P) {
@@ -4416,6 +4416,13 @@ function pbBind() {
   $$("[data-pbadd]").forEach(b => b.onclick = () => { const P = P_(b.dataset.pbadd); P.rows.push({ stt: P.rows.length + 1, xe: "", nt: (P.rows[P.rows.length - 1] || {}).nt || "BL", kg: "", drc: "", qk: "" }); pbRender(); });
   $$("[data-pbdel]").forEach(b => b.onclick = () => { PB.list = PB.list.filter(p => p.id !== b.dataset.pbdel); pbRender(); });
   const go = $("#pb-go"); if (go) go.onclick = pbRun;
+  const okp = $("#pb-okp"); if (okp) okp.onclick = async () => {   // V22.442: xác nhận ngay các chuyến đã nhập đang chờ (khớp phiếu trong danh sách)
+    const L = (PB.rows || []).filter(r => (r.err || []).includes("đã nhập – chờ xác nhận")).map(r => findDup(r.phieu, "")).filter(t => t && t.st === "cho");
+    if (!L.length || !confirm(`Xác nhận ${L.length} chuyến đang chờ (khớp phiếu cân trong danh sách)?`)) return;
+    okp.disabled = true; let n = 0;
+    for (const o of L) { try { await upd("trips", o, { st: "ok", okBy: S.uid || "", okAt: nowISO() }, "Xác nhận (khớp phiếu báo sản lượng / phần mềm cân)"); n++; okp.textContent = `Đã xác nhận ${n}/${L.length}…`; } catch (e) { toast(e.code === "locked" ? "Tháng đã khóa sổ" : (e.message || e.code), true); break; } }
+    toast(`Đã xác nhận ${n} chuyến – chấm công, sản lượng, lương đã cập nhật`); pbRender();
+  };
   $$("[data-zraw]").forEach(b => b.onclick = async () => { const P = P_(b.dataset.zraw); if (!P) return; try { await lib("ExcelJS"); const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("ZEN"), keys = [...new Set((P.raw || []).flatMap(r => Object.keys(r)))]; ws.addRow(keys); ws.getRow(1).font = { bold: true }; (P.raw || []).forEach(r => ws.addRow(keys.map(k => r[k] == null ? "" : r[k]))); ws.columns.forEach(c => c.width = 14); if ((P.tmRaw || []).length) { const w2 = wb.addWorksheet("THU MUA"), k2 = [...new Set(P.tmRaw.flatMap(r => Object.keys(r)))].filter(k => !/^(ho|ten)$/i.test(k)); w2.addRow(k2); w2.getRow(1).font = { bold: true }; P.tmRaw.forEach(r => w2.addRow(k2.map(k => r[k] == null ? "" : r[k]))); w2.columns.forEach(c => c.width = 14); } const buf = await wb.xlsx.writeBuffer(); const fn = `ZEN_du_lieu_goc_${P.zdv || ""}_${P.code}${P.tapSlip ? "_mu_tap" : ""}_${P.ngay}.xlsx`, bl = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }); if (S.downloads) await S.downloads.save({ filename: fn, data: bl }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); } toast("Đã tải " + fn); } catch (e) { if (e && e.code === "declined") return; toast("Không tạo được file: " + (e.code || e.message), true); } });
 }
 async function pbRun() {
@@ -5299,7 +5306,7 @@ async function zenRecon() {
     const t = S.trips.find(t => t._id === ky + "_" + slug(x.phieu) && t.st !== "huy");
     if (t && t.st === "ok") { o.ok++; o.kgOk += +t.kg || 0; }
     else if (t) { o.cho++; pendIds.push(t._id); }
-    else { const e = (x.err || []).filter(e => e !== "đã nhập trước đó"); if (e.length) { o.loi++; e.forEach(z => o.why[z] = (o.why[z] || 0) + 1); } else o.thieu++; missSlip.add(P); }
+    else { const e = (x.err || []).filter(e => !/^đã nhập/.test(e)); if (e.length) { o.loi++; e.forEach(z => o.why[z] = (o.why[z] || 0) + 1); } else o.thieu++; missSlip.add(P); }
   });
   days.forEach(d => { if (!D[d]) D[d] = { ngay: d, zen: 0, ok: 0, cho: 0, thieu: 0, loi: 0, kg: 0, kgOk: 0, why: {} }; });
   const L = Object.values(D).sort((a, b) => a.ngay.localeCompare(b.ngay)), T = k => L.reduce((a, o) => a + o[k], 0);
