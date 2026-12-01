@@ -1811,6 +1811,8 @@ function subConfig() {
   one("config/roles", d => { S.roles = (d && d.map) || {}; S.rolesDoc = !!d; });
   one("config/thietbi", d => S.thietbi = (d && d.list) || []);   // V22.436
   one("config/vattu", d => S.vattu = (d && d.list) || []);
+  one("config/auto", d => { S.auto = d || null; const b = $("#au-box"); if (b && !b.contains(document.activeElement)) { const o = b.open; b.outerHTML = autoPanelHTML(); const nb = $("#au-box"); if (nb) nb.open = o; autoBind(); } });   // V22.444 tự động cập nhật ZEN
+  if (!S._autoT) { S._autoT = setInterval(autoTick, 60000); setTimeout(autoTick, 20000); }
   db.collection("ops").onSnapshot(s => { S.ops = docsOf(s); S.opsErr = ""; S.loaded.ops = true; changed(); }, e => { S.opsErr = (e && (e.message || e.code)) || "lỗi"; S.loaded.ops = true; changed(); });
   if (S.canEdit) db.doc("bank/accounts").onSnapshot(s => { S.bank = s.exists ? s.data() : { map: {} }; changed(); }, () => { S.bank = null; });
 }
@@ -1959,7 +1961,7 @@ const WO_MUC = ["Bình thường", "Cao", "Khẩn cấp"];
 const WO_LOAI = ["Sửa chữa", "Bảo dưỡng định kỳ", "Kiểm tra", "Gia công, chế tạo"];
 const LSX_CA = ["Ca 1", "Ca 2", "Ca 3", "Hành chính"];
 const KHO_L = { nhap: "Nhập kho", xuat: "Xuất kho", thuhoi: "Thu hồi về kho" };
-const opsOf = t => (S.ops || []).filter(o => o.t === t);
+const opsOf = t => (S.ops || []).filter(o => o.t === t);   // ops/_autorun có t = "sys" – không lẫn với lệnh
 const inKy = o => String(o.ngay || "").slice(0, 7) === S.ky;
 const isOpen = o => o.st === "cho" || o.st === "dang" || o.st === "ntu";
 const opsNum = (pre, t) => { const yymm = S.ky.slice(2, 4) + S.ky.slice(5, 7), re = new RegExp("^" + pre + "-" + yymm + "-(\\d+)$"); const n = opsOf(t).reduce((a, o) => { const m = String(o.ma || "").match(re); return m ? Math.max(a, +m[1]) : a; }, 0); return `${pre}-${yymm}-${String(n + 1).padStart(3, "0")}`; };
@@ -2455,6 +2457,112 @@ function sxaPwShow() {   // mật khẩu tạm vừa cấp – giữ hiển th�
       $("#sxa-pw").innerHTML = `<div class="banner info blk">🔑 Mật khẩu tạm của <b>${h(who)}</b> (${h(ph)}): <code class="mono" style="font-size:18px;background:#fff;padding:2px 10px;border-radius:6px;letter-spacing:1px">${pw}</code> <button class="btn sm" id="sxa-pwc">Sao chép tin nhắn</button><br>Báo cho người dùng qua điện thoại / Zalo. Khi đăng nhập bằng mật khẩu này, chương trình bắt đặt mật khẩu mới. Mật khẩu tạm chỉ hiện một lần. <button class="btn sm ghost" id="sxa-pwx">Đã báo – đóng</button></div>`;
       $("#sxa-pwx").onclick = () => { S._sxaPw = null; sxaPwShow(); };
       $("#sxa-pwc").onclick = async () => { const t = `Điều hành sản xuất PHR – mật khẩu tạm của bạn: ${pw}\nĐăng nhập: ${SXA_URL} bằng số điện thoại / tên đăng nhập ${ph}, sau đó đặt mật khẩu mới.`; try { await navigator.clipboard.writeText(t); toast("Đã sao chép – dán vào Zalo gửi người dùng"); } catch (_) { prompt("Sao chép:", t); } };
+}
+/* ================= V22.444 – TỰ ĐỘNG CẬP NHẬT TỪ PHẦN MỀM CÂN ZEN =================
+   Cài đặt: config/auto (Phòng PT&QLKCN). Nhật ký + khóa chạy: ops/_autorun (dùng chung mọi máy).
+   Máy của Phòng PT&QLKCN / Điều hành đang mở chương trình (PHR hoặc trang Điều hành SX) tự chạy đúng giờ: lấy phiếu cân các ngày gần nhất,
+   nhập chuyến mới (bỏ qua chuyến đã có), tự xác nhận nếu được bật. Dùng chung bộ kiểm tra của Nhập phiếu nên kết quả giống nhập tay. */
+const AUTO_DEF = { on: false, times: ["06:30", "12:00", "17:30"], every: 0, days: 2, dvcs: [], confirm: true };
+const autoCfg = () => Object.assign({}, AUTO_DEF, S.auto || {});
+const autoRunDoc = () => (S.ops || []).find(o => o._id === "_autorun") || {};
+let autoBusy = false;
+const hm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+const isoD = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function autoNext() {   // giờ chạy kế tiếp (để hiển thị)
+  const A = autoCfg(); if (!A.on) return ""; const now = new Date(), t = hm(now), L = (A.times || []).filter(Boolean).sort();
+  const R = autoRunDoc(), nx = L.find(x => x > t); let s = nx ? "hôm nay " + nx : L.length ? "ngày mai " + L[0] : "";
+  if (+A.every > 0) { const last = Date.parse(R.lastAt || 0) || 0, n = new Date(Math.max(Date.now(), last + A.every * 60000)); const e = hm(n); if (e >= "05:00" && e <= "21:30" && (!nx || e < nx)) s = "hôm nay " + e; }
+  return s;
+}
+async function autoTick() {
+  try {
+    const A = autoCfg(); if (!A.on || autoBusy || !S.cfg || !zenBridge() || !canApprove() || S.opsErr || !S.loaded.ops) return;
+    const now = new Date(), today = isoD(now), t = hm(now), R = autoRunDoc();
+    if (R.running && R.running.by !== S.uid && Date.now() - (Date.parse(R.running.at) || 0) < 6 * 60000) return;   // máy khác đang chạy
+    const due = (A.times || []).filter(x => x && x <= t).sort().pop(); let slot = "";
+    if (due && today + " " + due > String(R.lastSlot || "")) slot = today + " " + due;
+    else if (+A.every > 0 && t >= "05:00" && t <= "21:30" && Date.now() - (Date.parse(R.lastAt || 0) || 0) >= A.every * 60000) slot = today + " " + t + " (mỗi " + A.every + " phút)";
+    if (!slot) return;
+    await autoRun(slot, false);
+  } catch (e) { console.warn("autoTick", e); }
+}
+async function autoRun(slot, manual) {
+  if (autoBusy) return toast("Đang cập nhật tự động – vui lòng chờ", true);
+  const A = autoCfg(), ref = S.db.doc("ops/_autorun"), R0 = autoRunDoc(), uid = S.uid || "";
+  autoBusy = true; const t0 = Date.now(), log = { at: nowISO(), slot, by: uid, manual: !!manual, n: 0, kg: 0, ok: 0, skip: 0, loi: 0, why: {}, err: "" };
+  try {
+    const claim = { t: "sys", running: { by: uid, at: nowISO(), slot } };
+    if (R0._id) await ref.update(claim); else await ref.set(Object.assign({ log: [] }, claim));
+    if (!ZEN.info) { try { ZEN.info = await zenCall("zenInfo"); } catch (_) { } }
+    const dvs = (A.dvcs && A.dvcs.length) ? A.dvcs : Object.keys((ZEN.info && ZEN.info.dvcs) || ZEN_NM), days = [];
+    for (let i = Math.max(1, Math.min(10, +A.days || 2)) - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(isoD(d)); }
+    const slips = [];
+    for (const dd of days) for (const v of dvs) {
+      const r = await zenCall("zenPhieu", { dvcs: v, ngay: dd }); let L = zenToSlip(v, dd, r.rows || []);
+      if (!ZEN.noTM) { try { const tm = await zenCall("zenThuMua", { dvcs: v, ngay: dd }); L = tmMerge(L, v, dd, tm.rows || []); } catch (e) { if (/không hỗ trợ/i.test(e.message)) ZEN.noTM = true; } }
+      slips.push(...L);
+    }
+    // kiểm tra bằng bộ kiểm tra của Nhập phiếu (giữ nguyên danh sách người dùng đang mở)
+    const keepL = PB.list, keepR = PB.rows, keepM = PB.map; PB.list = slips; PB.map = null;
+    if (A.map) { const m = pbMapLoad(); Object.entries(A.map).forEach(([k, v]) => { if (v && !m[k]) m[k] = v; }); }
+    const rows = pbCheck(); PB.list = keepL; PB.rows = keepR; PB.map = keepM;
+    const st = A.confirm ? "ok" : "cho", W = [], pend = [], seen = new Set();
+    if (S.db.bulk) S.db.bulk(true);
+    try {
+      for (const r of rows) {
+        const P = r._p, X = r._r; if (!P || !String(X.xe || "").trim() && !(+X.kg > 0)) continue;
+        const errs = (r.err || []).filter(e => !/^đã nhập/.test(e)), KY = r.ky || String(r.ngay || "").slice(0, 7);
+        if (errs.length) { log.loi++; errs.forEach(e => log.why[e] = (log.why[e] || 0) + 1); continue; }
+        const id = KY + "_" + slug(r.phieu); if (seen.has(id)) continue; seen.add(id);
+        const ex = await S.db.doc("trips/" + id).get(), ed = ex.exists ? ex.data() : null;
+        if (ed && ed.st !== "huy") { log.skip++; if (ed.st === "cho" && A.confirm) pend.push(["trips", Object.assign({ _id: id }, ed)]); continue; }
+        const at = nowISO(), src = "Tự động cập nhật ZEN", data = { ky: KY, ngay: r.ngay, phieu: r.phieu, qr: "", xe: r.xe || (staffBy(r.ms) || {}).xe || "", mu: r.mu || "", ms: r.ms, nguon: r.nguon, nm: r.nm, loai: r.loai || "Mủ nước", kg: r.kg, cong: r.loai === "Mủ tạp" ? (+r.cong || 1) : 0, photo: "", note: r.note, st, by: uid, at, src,
+          pb: { nm: P.code, stt: X.stt, xe: X.xe, nt: X.nt, kg: X.kg, drc: X.drc === "" ? null : X.drc, qk: X.qk === "" ? null : X.qk, tru: P.tru || 0, pefc: X.X && X.X.pefc }, hist: [histE((st === "ok" ? "Tự động cập nhật từ phần mềm cân ZEN & xác nhận: " : "Tự động cập nhật từ phần mềm cân ZEN: ") + P.code + " " + dmy(P.ngay) + (manual ? " (chạy tay)" : " (" + slot + ")"))] };
+        if (st === "ok") { data.okBy = uid; data.okAt = at; }
+        const k1 = +r.kg || 0, mn = (r.loai || "Mủ nước") === "Mủ nước";
+        W.push(S.db.doc("trips/" + id).set(data).then(() => { log.n++; if (mn) log.kg += k1; }, e => { log.loi++; const k = "lỗi lưu: " + (e.code || e.message); log.why[k] = (log.why[k] || 0) + 1; }));
+      }
+    } finally { if (S.db.bulk) S.db.bulk(false); }
+    await Promise.all(W);
+    if (pend.length) log.ok = await bulkOk(pend, "Tự động xác nhận (khớp phần mềm cân ZEN)");
+    log.days = days.length; log.dvs = dvs.join(","); log.sec = Math.round((Date.now() - t0) / 1000);
+  } catch (e) { log.err = String(e.message || e.code || e).slice(0, 200); }
+  finally {
+    autoBusy = false;
+    try { const L = [log].concat((autoRunDoc().log || []).filter(x => x && x.at)).slice(0, 20); await ref.update({ t: "sys", running: null, lastSlot: slot.slice(0, 16), lastAt: log.at, log: L }); } catch (_) { }
+    const msg = log.err ? "Tự động cập nhật ZEN lỗi: " + log.err : `Tự động cập nhật ZEN: ${log.n ? "nhập " + log.n + " chuyến mới (" + nm(Math.round(log.kg)) + " kg mủ nước)" : "không có chuyến mới"}${log.ok ? ", xác nhận " + log.ok + " chuyến chờ" : ""}${log.loi ? " · " + log.loi + " dòng cần sửa danh mục" : ""}`;
+    if (manual || log.n || log.err || log.loi) toast(msg, !!log.err);
+    changed();
+  }
+}
+function autoPanelHTML() {
+  const A = autoCfg(), R = autoRunDoc(), ql = role() === "quanly", dis = ql ? "" : "disabled", L = (R.log || []).slice(0, 6);
+  const dvAll = Object.entries((ZEN.info && ZEN.info.dvcs) || { A01: "Nhà máy Bố Lá", A02: "Nhà máy CuaParis" });
+  return `<details id="au-box" style="margin-top:8px" ${S._auOpen ? "open" : ""}><summary style="cursor:pointer"><b>⏱ Tự động cập nhật</b> <span class="chip ${A.on ? "ok" : "mute"}">${A.on ? "Đang bật" : "Đang tắt"}</span> <span class="hint">${A.on ? "lần tới: " + h(autoNext() || "–") + " · " : ""}${R.lastAt ? "lần gần nhất: " + tm(R.lastAt) : "chưa chạy lần nào"}${R.running && Date.now() - (Date.parse(R.running.at) || 0) < 6 * 60000 ? " · <b>đang chạy…</b>" : ""}</span></summary>
+    <div style="margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:10px">
+      <div class="grid g3" style="gap:8px">
+        <label class="field"><span>Bật tự động cập nhật</span><select id="au-on" ${dis}><option value="1" ${A.on ? "selected" : ""}>Bật</option><option value="" ${A.on ? "" : "selected"}>Tắt</option></select></label>
+        <label class="field"><span>Giờ chạy trong ngày (cách nhau dấu phẩy)</span><input id="au-times" value="${h((A.times || []).join(", "))}" placeholder="06:30, 12:00, 17:30" ${dis}></label>
+        <label class="field"><span>Theo dõi liên tục (5h–21h30)</span><select id="au-every" ${dis}>${[[0, "Không – chỉ chạy theo giờ"], [15, "Mỗi 15 phút"], [30, "Mỗi 30 phút"], [60, "Mỗi 1 giờ"], [120, "Mỗi 2 giờ"]].map(([v, t]) => `<option value="${v}" ${+A.every === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label class="field"><span>Quét lại số ngày gần nhất</span><select id="au-days" ${dis}>${[1, 2, 3, 5, 7].map(v => `<option value="${v}" ${+A.days === v ? "selected" : ""}>${v === 1 ? "Chỉ hôm nay" : v + " ngày (đến hôm nay)"}</option>`).join("")}</select></label>
+        <label class="field"><span>Nhà máy</span><select id="au-dv" ${dis}><option value="" ${!(A.dvcs || []).length ? "selected" : ""}>Cả hai nhà máy</option>${dvAll.map(([k, t]) => `<option value="${k}" ${(A.dvcs || []).length === 1 && A.dvcs[0] === k ? "selected" : ""}>${k} – ${h(t)}</option>`).join("")}</select></label>
+        <label class="field"><span>Chuyến mới hợp lệ</span><select id="au-ok" ${dis}><option value="1" ${A.confirm ? "selected" : ""}>Tự xác nhận (tính ngay chấm công, lương)</option><option value="" ${A.confirm ? "" : "selected"}>Để chờ xác nhận</option></select></label>
+      </div>
+      <div class="row" style="margin-top:8px;gap:8px">${ql ? `<button class="btn sm pri" id="au-save">Lưu cài đặt</button>` : `<span class="hint">Phòng PT&QLKCN cài đặt.</span>`}${canApprove() ? `<button class="btn sm" id="au-run">▶ Chạy ngay</button>` : ""}</div>
+      <p class="hint" style="margin:8px 0 0">Chạy trên máy của Phòng PT&QLKCN / Điều hành đang mở chương trình (PHR hoặc trang Điều hành SX, để thu nhỏ cũng được; máy tắt hoặc ngủ thì không chạy – lần mở sau sẽ chạy bù giờ đã lỡ). Nên để <b>1 máy tính văn phòng luôn mở trang Điều hành SX</b>. Nhiều máy cùng mở không bị nhập trùng. Chuyến đã có tự bỏ qua; dòng lỗi danh mục (mã xe, nông trường…) không nhập – xem ở Nhập phiếu.</p>
+      ${L.length ? `<div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th>Lúc</th><th>Lượt</th><th class="r">Chuyến mới</th><th class="r">Kg mủ nước</th><th class="r">Xác nhận</th><th class="r">Đã có</th><th>Cần sửa / lỗi</th><th>Máy chạy</th></tr></thead><tbody>${L.map(x => `<tr><td>${tm(x.at)}</td><td class="hint">${h(x.manual ? "chạy tay" : x.slot || "")}</td><td class="r num">${x.n || ""}</td><td class="r num">${x.kg ? nm(Math.round(x.kg)) : ""}</td><td class="r num">${x.ok || ""}</td><td class="r num">${x.skip || ""}</td><td class="hint">${x.err ? `<span style="color:var(--bad)">${h(x.err)}</span>` : Object.entries(x.why || {}).map(([k, v]) => h(k) + " (" + v + ")").join("; ")}</td><td class="hint">${U(x.by)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    </div></details>`;
+}
+function autoBind() {
+  const box = $("#au-box"); if (box) box.ontoggle = () => { S._auOpen = box.open; };
+  const sv = $("#au-save"); if (sv) sv.onclick = async () => {
+    const times = $("#au-times").value.split(/[,;\s]+/).map(x => { const m = x.trim().match(/^(\d{1,2})\s*[:hg.]\s*(\d{0,2})$/i) || x.trim().match(/^(\d{1,2})$/); return m ? String(m[1]).padStart(2, "0") + ":" + String(m[2] || "00").padStart(2, "0") : x.trim(); }).filter(Boolean);   // nhận 6:30, 6h30, 06.30, 17h, 7
+    const bad = times.filter(x => !/^([01]\d|2[0-3]):[0-5]\d$/.test(x)); if (bad.length) return toast("Giờ không hợp lệ: " + bad.join(", ") + " (dạng 06:30)", true);
+    const dv = $("#au-dv").value, d = { on: !!$("#au-on").value, times: [...new Set(times)].sort(), every: +$("#au-every").value || 0, days: +$("#au-days").value || 2, dvcs: dv ? [dv] : [], confirm: !!$("#au-ok").value, map: Object.assign({}, pbMapLoad()), by: S.uid || "", at: nowISO() };
+    if (d.on && !d.times.length && !d.every) return toast("Nhập ít nhất 1 giờ chạy hoặc chọn theo dõi liên tục", true);
+    sv.disabled = true; try { await S.db.doc("config/auto").set(d); toast(d.on ? `Đã bật tự động cập nhật: ${d.times.join(", ")}${d.every ? " · mỗi " + d.every + " phút" : ""}` : "Đã tắt tự động cập nhật"); } catch (e) { toast("Không lưu được: " + (e.code || e.message), true); } finally { sv.disabled = false; }
+  };
+  const rn = $("#au-run"); if (rn) rn.onclick = async () => { rn.disabled = true; rn.textContent = "Đang chạy…"; await autoRun(todayISO() + " " + hm(new Date()), true); };
 }
 /* ================= NHẬP LIỆU ================= */
 function staffOptions(sel) {
@@ -5280,7 +5388,7 @@ function zenPanelHTML() {
     ${I.set ? `<div class="row" style="gap:8px;margin-top:8px;align-items:flex-end;flex-wrap:wrap">
       <label class="field"><span>Nhà máy (ĐVCS)</span><select id="zn-dv">${Object.entries(I.dvcs || { A01: "Nhà máy Bố Lá", A02: "Nhà máy CuaParis" }).map(([k, t]) => `<option value="${k}">${k} – ${h(t)}</option>`).join("")}<option value="*">Cả hai nhà máy</option></select></label>
       <label class="field"><span>Từ ngày</span><input type="date" id="zn-d1" value="${d}"></label><label class="field"><span>Đến ngày</span><input type="date" id="zn-d2" value="${d}"></label>
-      <button class="btn pri" id="zn-go">Lấy dữ liệu</button><button class="btn" id="zn-rc" title="So từng ngày trong tháng: số chuyến trên phần mềm cân ZEN với số chuyến đã nhập, đã xác nhận">🔎 Đối chiếu cả tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)} với ZEN</button><span class="hint" id="zn-msg"></span></div><div id="zn-rc-out"></div>` : ""}
+      <button class="btn pri" id="zn-go">Lấy dữ liệu</button><button class="btn" id="zn-rc" title="So từng ngày trong tháng: số chuyến trên phần mềm cân ZEN với số chuyến đã nhập, đã xác nhận">🔎 Đối chiếu cả tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)} với ZEN</button><span class="hint" id="zn-msg"></span></div><div id="zn-rc-out"></div>${autoPanelHTML()}` : ""}
     ${ql ? (I.set ? `<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">⚙ Sửa tài khoản kết nối</summary>${cfg}</details>` : cfg) : (I.set ? "" : `<div class="hint" style="margin-top:6px">Phòng PT&QLKCN khai báo tài khoản kết nối một lần để dùng.</div>`)}</div>`;
 }
 async function zenOpen() {
@@ -5342,6 +5450,7 @@ async function zenRecon() {
 }
 function zenBind() {
   const sv = $("#zn-save"); if (sv) sv.onclick = async () => { sv.disabled = true; try { await zenCall("zenCfg", { url: $("#zn-url").value, user: $("#zn-user").value, pass: $("#zn-pass").value }); toast("Đã kết nối phần mềm cân ZEN"); await zenOpen(); } catch (e) { toast(e.message, true); sv.disabled = false; } };
+  autoBind();
   const rc = $("#zn-rc"); if (rc) rc.onclick = () => zenRecon().catch(e => { toast(e.message, true); rc.disabled = false; });
   const go = $("#zn-go"); if (!go) return;
   go.onclick = async () => {
