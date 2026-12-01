@@ -1827,6 +1827,21 @@ function subKy() {
   S.unsub.push(db.doc("chamcong/" + ky).onSnapshot(s => { S.cc = s.exists ? s.data() : null; if (f2) { f2 = false; done(); } changed(); }, () => { if (f2) { f2 = false; done(); } }));
 }
 function histE(a) { return { t: nowISO(), u: S.uid || "", a }; }
+/* V22.443 – xác nhận hàng loạt: gửi tất cả trong 1–2 lượt (thay vì chờ từng mục), báo tiến độ không bị mất khi màn hình vẽ lại */
+let bulkBusy = false;
+async function bulkOk(items, label) {   // items: [[coll, obj], …]
+  if (bulkBusy) { toast("Đang xác nhận – vui lòng chờ", true); return 0; }
+  const L = items.filter(([, o]) => o && o.st === "cho"); if (!L.length) { toast("Không còn mục chờ xác nhận"); return 0; }
+  bulkBusy = true; const at = nowISO(); let n = 0, bad = 0, E = null;
+  toast(`Đang xác nhận ${L.length} mục…`);
+  if (S.db.bulk) S.db.bulk(true);
+  const W = [];
+  try { for (const [c, o] of L) W.push(upd(c, o, { st: "ok", okBy: S.uid || "", okAt: at }, label).then(() => n++, e => { bad++; if (!E) E = e; })); }
+  finally { if (S.db.bulk) S.db.bulk(false); }
+  await Promise.all(W); bulkBusy = false;
+  if (bad) toast(`Lỗi ${bad} mục: ${E.code === "locked" ? "tháng đã khóa sổ" : (E.message || E.code)}`, true);
+  toast(`Đã xác nhận ${n} mục – chấm công, sản lượng, lương đã cập nhật`); changed(); return n;
+}
 async function upd(coll, obj, changes, action) {
   const hist = (obj.hist || []).concat([histE(action)]).slice(-40);
   await S.db.doc(coll + "/" + obj._id).update(Object.assign({}, changes, { hist }));
@@ -3153,10 +3168,8 @@ function bDuyet() {
   $$("[data-dv]").forEach(b => b.onclick = () => { S.dv = b.dataset.dv; render(); });
   bindRows($("#dv-list"));
   const a = $("#dv-all"); if (a) a.onclick = async () => {
-    a.disabled = true; const k = S.dv === "trips" ? "trip" : S.dv;
-    const items = dvList(S.dv); let n = 0;
-    for (const o of items) { try { await upd(COLL[k][0], o, { st: "ok", okBy: S.uid || "", okAt: nowISO() }, "Xác nhận (hàng loạt)"); n++; a.textContent = `Đã xác nhận ${n}/${items.length}…`; } catch (e) { toast("Dừng ở mục " + (n + 1) + ": " + (e.code || e.message), true); break; } }
-    toast(`Đã xác nhận ${n} mục`);
+    a.disabled = true; a.textContent = "Đang xác nhận…"; const k = S.dv === "trips" ? "trip" : S.dv;
+    await bulkOk(dvList(S.dv).map(o => [COLL[k][0], o]), "Xác nhận (hàng loạt)");
   };
 }
 
@@ -4419,9 +4432,8 @@ function pbBind() {
   const okp = $("#pb-okp"); if (okp) okp.onclick = async () => {   // V22.442: xác nhận ngay các chuyến đã nhập đang chờ (khớp phiếu trong danh sách)
     const L = (PB.rows || []).filter(r => (r.err || []).includes("đã nhập – chờ xác nhận")).map(r => findDup(r.phieu, "")).filter(t => t && t.st === "cho");
     if (!L.length || !confirm(`Xác nhận ${L.length} chuyến đang chờ (khớp phiếu cân trong danh sách)?`)) return;
-    okp.disabled = true; let n = 0;
-    for (const o of L) { try { await upd("trips", o, { st: "ok", okBy: S.uid || "", okAt: nowISO() }, "Xác nhận (khớp phiếu báo sản lượng / phần mềm cân)"); n++; okp.textContent = `Đã xác nhận ${n}/${L.length}…`; } catch (e) { toast(e.code === "locked" ? "Tháng đã khóa sổ" : (e.message || e.code), true); break; } }
-    toast(`Đã xác nhận ${n} chuyến – chấm công, sản lượng, lương đã cập nhật`); pbRender();
+    okp.disabled = true; okp.textContent = "Đang xác nhận…";
+    await bulkOk(L.map(o => ["trips", o]), "Xác nhận (khớp phiếu báo sản lượng / phần mềm cân)"); pbRender();
   };
   $$("[data-zraw]").forEach(b => b.onclick = async () => { const P = P_(b.dataset.zraw); if (!P) return; try { await lib("ExcelJS"); const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("ZEN"), keys = [...new Set((P.raw || []).flatMap(r => Object.keys(r)))]; ws.addRow(keys); ws.getRow(1).font = { bold: true }; (P.raw || []).forEach(r => ws.addRow(keys.map(k => r[k] == null ? "" : r[k]))); ws.columns.forEach(c => c.width = 14); if ((P.tmRaw || []).length) { const w2 = wb.addWorksheet("THU MUA"), k2 = [...new Set(P.tmRaw.flatMap(r => Object.keys(r)))].filter(k => !/^(ho|ten)$/i.test(k)); w2.addRow(k2); w2.getRow(1).font = { bold: true }; P.tmRaw.forEach(r => w2.addRow(k2.map(k => r[k] == null ? "" : r[k]))); w2.columns.forEach(c => c.width = 14); } const buf = await wb.xlsx.writeBuffer(); const fn = `ZEN_du_lieu_goc_${P.zdv || ""}_${P.code}${P.tapSlip ? "_mu_tap" : ""}_${P.ngay}.xlsx`, bl = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }); if (S.downloads) await S.downloads.save({ filename: fn, data: bl }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); } toast("Đã tải " + fn); } catch (e) { if (e && e.code === "declined") return; toast("Không tạo được file: " + (e.code || e.message), true); } });
 }
@@ -4576,8 +4588,7 @@ function bTheoNgay() {
     ok.disabled = true; const items = [];
     S.trips.filter(o => o.ngay === D && o.st === "cho").forEach(o => items.push(["trip", o])); S.ps.filter(o => o.ngay === D && o.st === "cho").forEach(o => items.push(["ps", o]));
     S.pe.filter(o => o.ngay === D && o.st === "cho").forEach(o => items.push(["pe", o])); S.nghi.filter(n => n.st === "cho" && n.tu <= D && n.den >= D).forEach(o => items.push(["nghi", o]));
-    let n = 0; for (const [k, o] of items) { try { await upd(COLL[k][0], o, { st: "ok", okBy: S.uid || "", okAt: nowISO() }, "Xác nhận theo ngày " + dmy(D)); n++; ok.textContent = `Đã xác nhận ${n}/${items.length}…`; } catch (e) { toast("Dừng: " + (e.code || e.message), true); break; } }
-    toast(`Đã xác nhận ${n} mục ngày ${dmy(D)}`);
+    ok.textContent = "Đang xác nhận…"; await bulkOk(items.map(([k, o]) => [COLL[k][0], o]), "Xác nhận theo ngày " + dmy(D));
   };
   const ch = $("#tn-chot"); if (ch) ch.onclick = async () => {
     const rows = {}; tnRows(D).forEach(r => { if (r.day.some(v => v)) rows[r.p.ms] = r.day; });
@@ -5325,9 +5336,8 @@ async function zenRecon() {
   const mb = $("#zrc-miss"); if (mb) mb.onclick = () => { const M = S._zrc.miss; PB.list = PB.list.filter(Q => !M.some(P => Q.zen && Q.zdv === P.zdv && Q.ngay === P.ngay && Q.code === P.code)).concat(M); pbRender(); toast(`Đã đưa ${M.length} phiếu (các ngày còn thiếu) vào danh sách – kiểm tra rồi bấm Nhập`); };
   const ob = $("#zrc-ok"); if (ob) ob.onclick = async () => {
     const ids = S._zrc.pend; if (!confirm(`Xác nhận ${ids.length} chuyến đang chờ của tháng ${ky.slice(5)}/${ky.slice(0, 4)} (khớp phiếu cân ZEN)?`)) return;
-    ob.disabled = true; let n = 0;
-    for (const id of ids) { const o = S.trips.find(t => t._id === id); if (!o || o.st === "ok") continue; try { await upd("trips", o, { st: "ok", okBy: S.uid || "", okAt: nowISO() }, "Xác nhận (khớp phiếu cân ZEN)"); n++; ob.textContent = `Đã xác nhận ${n}/${ids.length}…`; } catch (e) { toast(e.message, true); break; } }
-    toast(`Đã xác nhận ${n} chuyến`); zenRecon();
+    ob.disabled = true; ob.textContent = "Đang xác nhận…";
+    await bulkOk(ids.map(id => ["trips", S.trips.find(t => t._id === id)]), "Xác nhận (khớp phiếu cân ZEN)"); zenRecon();
   };
 }
 function zenBind() {
