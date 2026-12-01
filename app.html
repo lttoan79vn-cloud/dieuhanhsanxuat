@@ -3033,7 +3033,9 @@ function validateImport(recs) {
     if (!r.nguon && xeO && xeO.doi) r.nguon = ng.find(x => lc(x) === lc(xeO.doi)) || ng.find(x => lc(x).endsWith(lc(xeO.doi))) || "";
     const err = [];
     if (/^VD-/i.test(r.phieu)) err.push("dòng ví dụ");
-    if (!r.ngay) err.push("ngày sai"); else if (r.ngay.slice(0, 7) !== S.ky) err.push("ngày ngoài kỳ " + S.ky.slice(5) + "/" + S.ky.slice(0, 4));
+    if (!r.ngay) err.push("ngày sai"); else if (r.ngay > todayISO()) err.push("ngày trong tương lai");   // V22.441: phiếu tháng khác ghi vào đúng tháng của ngày phiếu (VD: 01/12 vẫn nhập được phiếu 29–30/11)
+    else if (r.ngay.slice(0, 7) !== S.ky && (r.ngay.slice(0, 7) === prevKy(S.ky) ? !!(S.prevPer && S.prevPer.locked) : false)) err.push("tháng " + r.ngay.slice(5, 7) + "/" + r.ngay.slice(0, 4) + " đã khóa sổ");
+    r.ky = r.ngay ? r.ngay.slice(0, 7) : S.ky;
     if (!r.phieu) err.push("thiếu số phiếu");
     if (!r.loai) err.push("loại không đúng");
     if (!r.nguon) err.push("nguồn không có trong danh mục");
@@ -3087,10 +3089,10 @@ async function runImport() {
   try {
   for (const r of rows) {
     if (locked()) break;
-    const id = S.ky + "_" + slug(r.phieu), ref = S.db.doc("trips/" + id);
+    const KY = r.ky || S.ky, id = KY + "_" + slug(r.phieu), ref = S.db.doc("trips/" + id);
     try {
       if (seen.has(id)) { skip++; continue; } const ex = await ref.get(); if (ex.exists && (ex.data() || {}).st !== "huy") { skip++; continue; }
-      const at = nowISO(), tagT = r.mu ? muTagTen(r.mu) : "", data = { ky: S.ky, ngay: r.ngay, phieu: r.phieu, qr: "", xe: r.xe || (staffBy(r.ms) || {}).xe || "", mu: r.mu || "", ms: r.ms, nguon: r.nguon, nm: r.nm, loai: r.loai, kg: r.kg || 0, cong: r.cong || 0, photo: "", note: tagT && !r.note.includes(tagT) ? [r.note, tagT].filter(Boolean).join(" · ") : r.note, st, by: S.uid || "", at, src: S._imp.name, hist: [histE((st === "ok" ? "Nhập từ file & xác nhận: " : "Nhập từ file: ") + S._imp.name + " (dòng " + r._row + ")")] };
+      const at = nowISO(), tagT = r.mu ? muTagTen(r.mu) : "", data = { ky: KY, ngay: r.ngay, phieu: r.phieu, qr: "", xe: r.xe || (staffBy(r.ms) || {}).xe || "", mu: r.mu || "", ms: r.ms, nguon: r.nguon, nm: r.nm, loai: r.loai, kg: r.kg || 0, cong: r.cong || 0, photo: "", note: tagT && !r.note.includes(tagT) ? [r.note, tagT].filter(Boolean).join(" · ") : r.note, st, by: S.uid || "", at, src: S._imp.name, hist: [histE((st === "ok" ? "Nhập từ file & xác nhận: " : "Nhập từ file: ") + S._imp.name + " (dòng " + r._row + ")")] };
       if (st === "ok") { data.okBy = S.uid || ""; data.okAt = at; }
       W.push(ref.set(data).then(() => { n++; if (n % 25 === 0) b.textContent = `Đã nhập ${n}/${W.length}…`; }, e => { bad++; if (!E) E = e; })); seen.add(id);
       if (W.length % 100 === 0) { b.textContent = `Đang chuẩn bị ${W.length}/${rows.length}…`; await new Promise(z => setTimeout(z, 0)); }
@@ -4417,16 +4419,16 @@ function pbBind() {
   $$("[data-zraw]").forEach(b => b.onclick = async () => { const P = P_(b.dataset.zraw); if (!P) return; try { await lib("ExcelJS"); const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("ZEN"), keys = [...new Set((P.raw || []).flatMap(r => Object.keys(r)))]; ws.addRow(keys); ws.getRow(1).font = { bold: true }; (P.raw || []).forEach(r => ws.addRow(keys.map(k => r[k] == null ? "" : r[k]))); ws.columns.forEach(c => c.width = 14); if ((P.tmRaw || []).length) { const w2 = wb.addWorksheet("THU MUA"), k2 = [...new Set(P.tmRaw.flatMap(r => Object.keys(r)))].filter(k => !/^(ho|ten)$/i.test(k)); w2.addRow(k2); w2.getRow(1).font = { bold: true }; P.tmRaw.forEach(r => w2.addRow(k2.map(k => r[k] == null ? "" : r[k]))); w2.columns.forEach(c => c.width = 14); } const buf = await wb.xlsx.writeBuffer(); const fn = `ZEN_du_lieu_goc_${P.zdv || ""}_${P.code}${P.tapSlip ? "_mu_tap" : ""}_${P.ngay}.xlsx`, bl = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }); if (S.downloads) await S.downloads.save({ filename: fn, data: bl }); else { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); } toast("Đã tải " + fn); } catch (e) { if (e && e.code === "declined") return; toast("Không tạo được file: " + (e.code || e.message), true); } });
 }
 async function pbRun() {
-  const b = $("#pb-go"), rows = (PB.rows || []).filter(r => !r.err.length); b.disabled = true; let n = 0, skip = 0, kg = 0, bad = 0, E = null; const W = [], seen = new Set();
+  const b = $("#pb-go"), rows = (PB.rows || []).filter(r => !r.err.length); b.disabled = true; let n = 0, skip = 0, kg = 0, bad = 0, E = null; const W = [], seen = new Set(), kyX = {};
   const st = canApprove() ? "ok" : "cho";
   if (S.db.bulk) S.db.bulk(true);
   try {
   for (const r of rows) {
     if (locked()) break;
-    const id = S.ky + "_" + slug(r.phieu), ref = S.db.doc("trips/" + id), P = r._p, R = r._r;
+    const KY = r.ky || S.ky, id = KY + "_" + slug(r.phieu), ref = S.db.doc("trips/" + id), P = r._p, R = r._r; if (KY !== S.ky) kyX[KY] = (kyX[KY] || 0) + 1;
     try {
       if (seen.has(id)) { skip++; continue; } const ex = await ref.get(); if (ex.exists && (ex.data() || {}).st !== "huy") { skip++; continue; }
-      const at = nowISO(), src = P.src || "Nhập tay theo phiếu", data = { ky: S.ky, ngay: r.ngay, phieu: r.phieu, qr: "", xe: r.xe || (staffBy(r.ms) || {}).xe || "", mu: r.mu || "", ms: r.ms, nguon: r.nguon, nm: r.nm, loai: r.loai || "Mủ nước", kg: r.kg, cong: r.loai === "Mủ tạp" ? (+r.cong || 1) : 0, photo: "", note: r.note, st, by: S.uid || "", at, src,
+      const at = nowISO(), src = P.src || "Nhập tay theo phiếu", data = { ky: KY, ngay: r.ngay, phieu: r.phieu, qr: "", xe: r.xe || (staffBy(r.ms) || {}).xe || "", mu: r.mu || "", ms: r.ms, nguon: r.nguon, nm: r.nm, loai: r.loai || "Mủ nước", kg: r.kg, cong: r.loai === "Mủ tạp" ? (+r.cong || 1) : 0, photo: "", note: r.note, st, by: S.uid || "", at, src,
         pb: { nm: P.code, stt: R.stt, xe: R.xe, nt: R.nt, kg: R.kg, drc: R.drc === "" ? null : R.drc, qk: R.qk === "" ? null : R.qk, tru: P.tru || 0, pefc: R.X.pefc }, hist: [histE((st === "ok" ? "Nhập từ phiếu báo sản lượng & xác nhận: " : "Nhập từ phiếu báo sản lượng: ") + P.code + " " + dmy(P.ngay) + " (" + src + ")")] };
       if (st === "ok") { data.okBy = S.uid || ""; data.okAt = at; }
       const k1 = r.kg; W.push(ref.set(data).then(() => { n++; kg += k1; if (n % 25 === 0) b.textContent = `Đã nhập ${n}/${W.length}…`; }, e => { bad++; if (!E) E = e; })); seen.add(id);
@@ -4437,6 +4439,7 @@ async function pbRun() {
   b.textContent = `Đang lưu ${W.length} chuyến…`; await Promise.all(W);
   closeModal(); if (bad) toast(`Lỗi lưu ${bad} chuyến: ${E.code || E.message}`, true);
   toast(`Đã nhập ${n} chuyến (${nm(kg)} kg mủ nước)${skip ? `, bỏ qua ${skip} chuyến đã có` : ""}`);
+  const ox = Object.keys(kyX); if (ox.length) toast(`Trong đó ${ox.map(k => kyX[k] + " chuyến thuộc tháng " + k.slice(5) + "/" + k.slice(0, 4)).join(", ")} – đã ghi vào đúng tháng. Chọn tháng đó ở ô Tháng để xem, tính lương.`);
 }
 /* ---- file mẫu theo bố cục phiếu của Phòng QLCL ---- */
 async function pbTemplate() {
@@ -5259,7 +5262,7 @@ function zenPanelHTML() {
     ${I.set ? `<div class="row" style="gap:8px;margin-top:8px;align-items:flex-end;flex-wrap:wrap">
       <label class="field"><span>Nhà máy (ĐVCS)</span><select id="zn-dv">${Object.entries(I.dvcs || { A01: "Nhà máy Bố Lá", A02: "Nhà máy CuaParis" }).map(([k, t]) => `<option value="${k}">${k} – ${h(t)}</option>`).join("")}<option value="*">Cả hai nhà máy</option></select></label>
       <label class="field"><span>Từ ngày</span><input type="date" id="zn-d1" value="${d}"></label><label class="field"><span>Đến ngày</span><input type="date" id="zn-d2" value="${d}"></label>
-      <button class="btn pri" id="zn-go">Lấy dữ liệu</button><span class="hint" id="zn-msg"></span></div>` : ""}
+      <button class="btn pri" id="zn-go">Lấy dữ liệu</button><button class="btn" id="zn-rc" title="So từng ngày trong tháng: số chuyến trên phần mềm cân ZEN với số chuyến đã nhập, đã xác nhận">🔎 Đối chiếu cả tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)} với ZEN</button><span class="hint" id="zn-msg"></span></div><div id="zn-rc-out"></div>` : ""}
     ${ql ? (I.set ? `<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">⚙ Sửa tài khoản kết nối</summary>${cfg}</details>` : cfg) : (I.set ? "" : `<div class="hint" style="margin-top:6px">Phòng PT&QLKCN khai báo tài khoản kết nối một lần để dùng.</div>`)}</div>`;
 }
 async function zenOpen() {
@@ -5268,8 +5271,61 @@ async function zenOpen() {
   try { ZEN.info = await zenCall("zenInfo"); } catch (e) { host.innerHTML = `<div class="banner warn" style="margin-top:8px">${h(e.message)}</div>`; return; }
   host.innerHTML = zenPanelHTML(); zenBind();
 }
+/* V22.441 – ĐỐI CHIẾU CẢ THÁNG VỚI ZEN: từng ngày × nhà máy, số chuyến trên phần mềm cân / đã xác nhận / chờ xác nhận / chưa nhập;
+   lấy các chuyến còn thiếu vào danh sách để Nhập, xác nhận hàng loạt các chuyến đang chờ */
+async function zenRecon() {
+  const out = $("#zn-rc-out"), btn = $("#zn-rc"); if (!out) return;
+  const ky = S.ky, today = todayISO(), nd = kyDays(ky), days = [];
+  for (let i = 1; i <= nd; i++) { const d = ky + "-" + String(i).padStart(2, "0"); if (d <= today) days.push(d); }
+  if (!days.length) { out.innerHTML = `<div class="banner info" style="margin-top:8px">Tháng ${ky.slice(5)}/${ky.slice(0, 4)} chưa có ngày nào để đối chiếu.</div>`; return; }
+  const dvs = Object.keys((ZEN.info && ZEN.info.dvcs) || ZEN_NM), jobs = []; days.forEach(d => dvs.forEach(v => jobs.push([d, v])));
+  btn.disabled = true; const slips = {}; let done = 0, errs = [];
+  const one = async ([dd, v]) => {
+    try {
+      const r = await zenCall("zenPhieu", { dvcs: v, ngay: dd }); let L = zenToSlip(v, dd, r.rows || []);
+      if (!ZEN.noTM) { try { const t = await zenCall("zenThuMua", { dvcs: v, ngay: dd }); L = tmMerge(L, v, dd, t.rows || []); } catch (e) { if (/không hỗ trợ/i.test(e.message)) ZEN.noTM = true; } }
+      slips[dd + "|" + v] = L;
+    } catch (e) { errs.push(dmy(dd) + " " + v + ": " + e.message); }
+    done++; out.innerHTML = `<div class="hint" style="margin-top:8px">Đang đối chiếu với phần mềm cân ZEN… ${done}/${jobs.length} (ngày × nhà máy)</div>`;
+  };
+  for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map(one));   // 4 lượt song song
+  // dùng bộ kiểm tra của Nhập phiếu để ra đúng số phiếu (mã chuyến) như khi nhập
+  const keep = PB.list; PB.list = Object.values(slips).flat(); const rows = pbCheck(); PB.list = keep;
+  const D = {}, pendIds = [], missSlip = new Set();
+  rows.forEach(x => {
+    const P = x._p; if (!P || !P.ngay) return; const k = P.ngay, o = D[k] = D[k] || { ngay: k, zen: 0, ok: 0, cho: 0, thieu: 0, loi: 0, kg: 0, kgOk: 0, why: {} };
+    if (!String(x._r.xe || "").trim() && !(+x._r.kg > 0)) return;
+    o.zen++; o.kg += +x.kg || 0;
+    const t = S.trips.find(t => t._id === ky + "_" + slug(x.phieu) && t.st !== "huy");
+    if (t && t.st === "ok") { o.ok++; o.kgOk += +t.kg || 0; }
+    else if (t) { o.cho++; pendIds.push(t._id); }
+    else { const e = (x.err || []).filter(e => e !== "đã nhập trước đó"); if (e.length) { o.loi++; e.forEach(z => o.why[z] = (o.why[z] || 0) + 1); } else o.thieu++; missSlip.add(P); }
+  });
+  days.forEach(d => { if (!D[d]) D[d] = { ngay: d, zen: 0, ok: 0, cho: 0, thieu: 0, loi: 0, kg: 0, kgOk: 0, why: {} }; });
+  const L = Object.values(D).sort((a, b) => a.ngay.localeCompare(b.ngay)), T = k => L.reduce((a, o) => a + o[k], 0);
+  const bad = L.filter(o => o.thieu || o.loi || o.cho);
+  S._zrc = { miss: [...missSlip], pend: pendIds };
+  out.innerHTML = `<div class="card" style="margin-top:10px;padding:10px 12px">
+    <b>Kết quả đối chiếu tháng ${ky.slice(5)}/${ky.slice(0, 4)} với phần mềm cân ZEN</b> <span class="hint">${days.length} ngày · ${dvs.join(", ")}${errs.length ? ` · ${errs.length} lượt không lấy được` : ""}</span>
+    <div class="kpis" style="margin-top:8px">${[["Chuyến trên ZEN", T("zen")], ["Đã xác nhận", T("ok")], ["Chờ xác nhận", T("cho")], ["Chưa nhập", T("thieu")], ["Không nhập được (cần sửa)", T("loi")]].map(([t, v]) => `<div class="kpi"><span>${t}</span><b>${nm(v)}</b></div>`).join("")}</div>
+    ${!bad.length ? `<div class="banner info" style="margin-top:8px">✔ Dữ liệu tháng đã khớp đủ với phần mềm cân ZEN.</div>` : ""}
+    <div class="row" style="gap:8px;margin:10px 0">${T("thieu") ? `<button class="btn pri" id="zrc-miss">⇩ Đưa ${nm(T("thieu"))} chuyến chưa nhập vào danh sách để Nhập</button>` : ""}${T("cho") && canApprove() ? `<button class="btn acc" id="zrc-ok">✓ Xác nhận ${nm(T("cho"))} chuyến đang chờ</button>` : T("cho") ? `<span class="hint">${nm(T("cho"))} chuyến chờ Phòng PT&QLKCN / Điều hành xác nhận</span>` : ""}</div>
+    <div class="tw"><table class="t"><thead><tr><th>Ngày</th><th class="r">ZEN</th><th class="r">Đã xác nhận</th><th class="r">Chờ xác nhận</th><th class="r">Chưa nhập</th><th>Không nhập được – lý do</th><th class="r">Kg mủ nước ZEN</th><th class="r">Kg đã xác nhận</th></tr></thead><tbody>
+    ${L.map(o => `<tr${o.thieu || o.loi ? ' style="background:#fff7ed"' : o.cho ? ' style="background:#fefce8"' : ""}><td>${dmy(o.ngay)}</td><td class="r num">${o.zen || ""}</td><td class="r num">${o.ok || ""}</td><td class="r num">${o.cho ? `<b>${o.cho}</b>` : ""}</td><td class="r num">${o.thieu ? `<b style="color:var(--bad)">${o.thieu}</b>` : ""}</td><td class="hint">${Object.entries(o.why).map(([k, v]) => h(k) + " (" + v + ")").join("; ")}</td><td class="r num">${o.kg ? nm(Math.round(o.kg)) : ""}</td><td class="r num">${o.kgOk ? nm(Math.round(o.kgOk)) : ""}</td></tr>`).join("")}</tbody></table></div>
+    ${errs.length ? `<p class="hint">Không lấy được: ${h(errs.slice(0, 6).join(" · "))}</p>` : ""}
+    <p class="hint">“Chưa nhập” = có trên phần mềm cân nhưng chưa có trong chương trình. “Chờ xác nhận” = đã nhập nhưng chưa xác nhận nên chưa tính chấm công, sản lượng, lương. “Không nhập được” = cần sửa danh mục (mã xe, nông trường, MSNV lái xe…).</p></div>`;
+  btn.disabled = false;
+  const mb = $("#zrc-miss"); if (mb) mb.onclick = () => { const M = S._zrc.miss; PB.list = PB.list.filter(Q => !M.some(P => Q.zen && Q.zdv === P.zdv && Q.ngay === P.ngay && Q.code === P.code)).concat(M); pbRender(); toast(`Đã đưa ${M.length} phiếu (các ngày còn thiếu) vào danh sách – kiểm tra rồi bấm Nhập`); };
+  const ob = $("#zrc-ok"); if (ob) ob.onclick = async () => {
+    const ids = S._zrc.pend; if (!confirm(`Xác nhận ${ids.length} chuyến đang chờ của tháng ${ky.slice(5)}/${ky.slice(0, 4)} (khớp phiếu cân ZEN)?`)) return;
+    ob.disabled = true; let n = 0;
+    for (const id of ids) { const o = S.trips.find(t => t._id === id); if (!o || o.st === "ok") continue; try { await upd("trips", o, { st: "ok", okBy: S.uid || "", okAt: nowISO() }, "Xác nhận (khớp phiếu cân ZEN)"); n++; ob.textContent = `Đã xác nhận ${n}/${ids.length}…`; } catch (e) { toast(e.message, true); break; } }
+    toast(`Đã xác nhận ${n} chuyến`); zenRecon();
+  };
+}
 function zenBind() {
   const sv = $("#zn-save"); if (sv) sv.onclick = async () => { sv.disabled = true; try { await zenCall("zenCfg", { url: $("#zn-url").value, user: $("#zn-user").value, pass: $("#zn-pass").value }); toast("Đã kết nối phần mềm cân ZEN"); await zenOpen(); } catch (e) { toast(e.message, true); sv.disabled = false; } };
+  const rc = $("#zn-rc"); if (rc) rc.onclick = () => zenRecon().catch(e => { toast(e.message, true); rc.disabled = false; });
   const go = $("#zn-go"); if (!go) return;
   go.onclick = async () => {
     const dv = $("#zn-dv").value, d1 = $("#zn-d1").value, d2 = $("#zn-d2").value || d1, msg = $("#zn-msg");
