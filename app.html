@@ -1312,6 +1312,29 @@ function buildForms(R) {
     g.post.push({ t: "Rất mong được sự chấp thuận của Công ty cho thanh toán số công trên." }, { t: words(tt), i: true });
     F.push(f, g);
   }
+  // 11b. BÁO CÁO TỔNG HỢP SẢN LƯỢNG MỦ VẬN CHUYỂN VỀ CÁC NHÀ MÁY (mẫu P.QLCL xác nhận – V22.447)
+  if (typeof bcvcCalc === "function" && (cfg.doi || []).length) {
+    const Cx = bcvcCalc(), rep = bcvcDoc(ky), RR = (rep && rep.rows) || {}; let dungBC = 0;
+    const f = base("bcvc", "Báo cáo tổng hợp SL mủ vận chuyển về các NM", "landscape", { date: dates.lap, titles: [{ t: "BÁO CÁO TỔNG HỢP SẢN LƯỢNG MỦ VẬN CHUYỂN VỀ CÁC NHÀ MÁY" }, { t: KYT, s: 1 }],
+      cols: [5, 20, 11, 10, 11, 11, 10, 11, 11, 10, 12], sign: [["S_QLCL", "S_PT"]] });
+    f.signers = Object.assign({}, sg, { S_QLCL: Object.assign({ n: "" }, sg.S_QLCL, { t: "XÁC NHẬN P. QLCL" }) });
+    f.pre.push({ t: "Đơn vị tính: Kg", i: true });
+    f.rows.push(hdrRow(["STT", "ĐƠN VỊ", { v: "NM CUAPARIS", span: 3 }, { v: "NM BỐ LÁ - LY TÂM", span: 3 }, { v: "TỔNG CỘNG 02 NHÀ MÁY", span: 3 }]),
+      hdrRow(["", "", "Mủ nước", "Mủ tạp", "Cộng", "Mủ nước", "Mủ tạp", "Cộng", "Mủ nước", "Mủ tạp", "Tổng (MN+MT)"]));
+    const T = Array(9).fill(0);
+    Cx.doi.forEach((d, i) => {
+      const o = Cx.sys[d], mt = k => { const v = o[k].ok; if (v || !RR[d] || !RR[d][k]) return v; dungBC++; return RR[d][k]; };   // mủ tạp chưa có kg trên chuyến → lấy số cân nhà máy trong báo cáo P.QLCL đã nạp
+      const cpMN = o.cpMN.ok, cpMT = mt("cpMT"), blMN = o.blMN.ok, blMT = mt("blMT");
+      const v = [cpMN, cpMT, cpMN + cpMT, blMN, blMT, blMN + blMT, cpMN + blMN, cpMT + blMT, cpMN + cpMT + blMN + blMT].map(x => Math.round(x));
+      v.forEach((x, j) => T[j] += x);
+      f.rows.push({ k: "d", c: [CC(i + 1), Sx("ĐSX " + d)].concat(v.map(x => N(x))) });
+    });
+    f.rows.push(totRow("TỔNG CỘNG", 2, T));
+    const xs = Cx.doi.map(d => { const g = Cx.xt[d]; if (!g || !g.ok) return null; const xe = [...new Set((S.trips || []).filter(t => t.st === "ok" && t.nguon === d && t.loai === "Mủ tạp" && bcXT(t.xe)).map(t => t.xe))].join(", "), nt = (PB_NT.find(x => x[1] === d) || [])[0] || d; return { l: `Xe ${xe} (${nt})`, kg: Math.round(g.ok) }; }).filter(Boolean);
+    if (xs.length) { f.post.push({ t: "Ghi chú (Sản lượng vận chuyển mủ tạp về NM Cuaparis của các xe tải thùng):", b: true }); for (let i = 0; i < xs.length; i += 3) f.post.push({ t: xs.slice(i, i + 3).map(x => `${x.l}: ${fmtN(x.kg)}`).join("        ") }); f.post.push({ t: `Tổng cộng theo xe: ${fmtN(xs.reduce((a, x) => a + x.kg, 0))} Kg`, b: true }); }
+    if (dungBC) f.post.push({ t: "Mủ tạp chưa có khối lượng trên chuyến được lấy theo số cân nhà máy trong báo cáo P.QLCL đã nạp.", i: true });
+    F.push(f);
+  }
   // 12. NHÀ TRẺ
   {
     const kids = R.kidsOk || [];
@@ -3441,7 +3464,7 @@ function bcvcBind() {
   };
 }
 /* ================= KỲ LƯƠNG ================= */
-const FORM_LIST = [["bbnt", "Biên bản nghiệm thu chi phí SX"], ["ptl", "Bảng phân toán tiền lương"], ["thl", "Bảng tổng hợp lương"], ["cc", "Bảng chấm công các tổ"], ["tlvc", "Bảng tính lương VC, rửa xe"], ["ttl", "Bảng thanh toán lương (ký nhận)"], ["agc", "Quyết toán AGC chi tiết"], ["thagc", "Tổng hợp AGC"], ["nvr", "Bảng kê lương BS nghỉ việc riêng"], ["ccvs", "Chấm công dọn vệ sinh"], ["dnvs", "Giấy đề nghị TT dọn vệ sinh"], ["nt", "Danh sách nhà trẻ - mẫu giáo"], ["ccpe", "Bảng chấm công xưởng PE"], ["ptpe", "Phân toán lương xưởng PE"], ["ttpe", "Thanh toán lương xưởng PE"], ["bbntpe", "Biên bản nghiệm thu chi phí xưởng PE"], ["nkpe", "Giấy đề nghị nhập kho thành phẩm PE"], ["xkpe", "Giấy đề nghị xuất kho hạt nhựa"], ["ctl", "Danh sách chi tiết lương"], ["dsck", "Danh sách chuyển khoản lương Đội xe - Cơ khí"], ["dsckpe", "Danh sách chuyển khoản lương xưởng PE"]];
+const FORM_LIST = [["bbnt", "Biên bản nghiệm thu chi phí SX"], ["ptl", "Bảng phân toán tiền lương"], ["thl", "Bảng tổng hợp lương"], ["cc", "Bảng chấm công các tổ"], ["tlvc", "Bảng tính lương VC, rửa xe"], ["ttl", "Bảng thanh toán lương (ký nhận)"], ["agc", "Quyết toán AGC chi tiết"], ["thagc", "Tổng hợp AGC"], ["nvr", "Bảng kê lương BS nghỉ việc riêng"], ["ccvs", "Chấm công dọn vệ sinh"], ["dnvs", "Giấy đề nghị TT dọn vệ sinh"], ["nt", "Danh sách nhà trẻ - mẫu giáo"], ["ccpe", "Bảng chấm công xưởng PE"], ["ptpe", "Phân toán lương xưởng PE"], ["ttpe", "Thanh toán lương xưởng PE"], ["bbntpe", "Biên bản nghiệm thu chi phí xưởng PE"], ["nkpe", "Giấy đề nghị nhập kho thành phẩm PE"], ["xkpe", "Giấy đề nghị xuất kho hạt nhựa"], ["bcvc", "Báo cáo SL mủ vận chuyển về các NM"], ["ctl", "Danh sách chi tiết lương"], ["dsck", "Danh sách chuyển khoản lương Đội xe - Cơ khí"], ["dsckpe", "Danh sách chuyển khoản lương xưởng PE"]];
 const PE_FORMS = ["ccpe", "ptpe", "ttpe", "bbntpe", "nkpe", "xkpe", "dsckpe"];
 const formsU = () => FORM_LIST.filter(f => (unit() === "PE") === PE_FORMS.includes(f[0]));
 function warnHTML(list, title) {
