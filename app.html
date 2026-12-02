@@ -3318,15 +3318,117 @@ function vSanLuong() {
   <div class="tabs2">${tosU.map(t => `<button data-slto="${t.ma}" aria-selected="${f === t.ma}">${h(t.ten)}</button>`).join("")}</div>
   <div class="tw"><table class="t"><thead><tr><th>MSNV</th><th>Họ tên</th>${f === "LX" ? "<th>Xe</th><th class='r'>Chuyến mủ nước</th><th class='r'>Tấn mủ nước</th><th class='r'>Công mủ tạp, VC khác</th>" : ""}<th class="r">Ngày công</th><th class="r">Tổng lương</th><th class="r">Thực lĩnh</th></tr></thead><tbody>
   ${ps.map(p => `<tr data-open="${h(p.ms)}" style="cursor:pointer"><td class="mono">${h(p.ms)}</td><td><a href="#san-luong" data-open="${h(p.ms)}">${h(p.ten)}</a></td>${f === "LX" ? `<td>${h(p.xe)}</td><td class="r num">${p.chuyen}</td><td class="r num">${tan(p.kgCP + p.kgKhac)}</td><td class="r num">${p.congTD + p.congTN + p.congVK || "-"}</td>` : ""}<td class="r num" title="${p.cc.days && p.cc.days.length ? "Ngày làm việc: " + p.cc.days.join(", ") : "Chưa có ngày làm việc"}${p.cc.nw && p.cc.nw.length ? " · Chấm đi làm nhưng không có công việc (không tính): " + p.cc.nw.join(", ") : ""}">${p.cong}${p.cc.days && p.cc.days.length ? `<div class="hint" style="font-size:11px">ngày ${p.cc.days.join(", ")}</div>` : ""}</td><td class="r num">${nm(p.tong)}</td><td class="r num">${nm(p.thucLinh)}</td></tr>`).join("")}
-  </tbody></table></div>`;
+  </tbody></table></div>
+  <div class="card" style="margin-top:14px" id="bc-box"><h2>Đối chiếu báo cáo sản lượng mủ vận chuyển về nhà máy <small>P.QLCL xác nhận</small></h2>${bcvcHTML()}</div>`;
 }
 function bSanLuong() {
+  bcvcBind();
   $$("[data-photo]").forEach(i => i.onclick = () => photoView(i.dataset.photo));
   $$("[data-slto]").forEach(b => b.onclick = () => { S.slTo = b.dataset.slto; render(); });
   $$("[data-open]").forEach(b => b.onclick = e => { e.preventDefault(); S.slOpen = b.dataset.open; render(); window.scrollTo(0, 0); });
   const bk = $("#sl-back"); if (bk) bk.onclick = () => { S.slOpen = null; render(); };
 }
 
+/* ================= V22.445 ĐỐI CHIẾU BÁO CÁO SẢN LƯỢNG MỦ VẬN CHUYỂN VỀ NHÀ MÁY ================= */
+/* Báo cáo tháng do P.QLCL xác nhận (PDF hoặc Excel): mủ nước, mủ tạp theo đơn vị × nhà máy + mủ tạp xe tải thùng. */
+const bcvcDoc = (ky = S.ky) => (S.ops || []).find(o => o._id === "bcvc_" + ky) || null;
+const bcXT = x => { const s = String(x || "").trim(); if (/^\d{1,2}T$/i.test(s)) return true; const o = (S.xe || []).find(e => e.ma === s || e.bs === s); return !!o && (/^XT\d*$/i.test(o.ma) || /tải thùng|vật tư/i.test(o.loai || "")); };
+function bcvcParseLines(lines) {
+  const doi = (S.cfg.doi || []).map(d => d.ten), rows = {}, xt = {}; let ky = "";
+  const num = s => +String(s).replace(/[.,\s]/g, "") || 0;
+  lines.forEach(s => {
+    const k = kd(s), m = !/ngay\s*\d{1,2}\s*thang/.test(k) && k.match(/thang\s*(\d{1,2})\s*(?:nam|\/)\s*(\d{4})/); if (m && !ky) ky = m[2] + "-" + m[1].padStart(2, "0");
+    let mx; const re = /xe\s*(\d{1,2})\s*t\s*\(\s*([a-z]{2})\s*\)\s*:?\s*([\d.,]+)/gi;
+    while ((mx = re.exec(k))) { const nt = mx[2].toUpperCase(), d = (PB_NT.find(x => x[0] === nt) || [])[1] || nt; xt[nt] = { xe: mx[1] + "T", nt, doi: d, kg: num(mx[3]) }; }
+    if (/^xe\s*\d|tong cong theo xe/.test(k.trim())) return;
+    const d = doi.find(n => k.includes(kd(n))) || (/tong cong/.test(k) ? "_TONG" : null); if (!d) return;
+    const ns = (s.match(/\d{1,3}(?:[.,]\d{3})+|\d+/g) || []).map(num);
+    if (ns.length < 6) return; const v = ns.length >= 9 ? ns.slice(-9) : ns.slice(-6);
+    rows[d] = { cpMN: v[0], cpMT: v[1], blMN: v[3], blMT: v[4] };
+  });
+  return { ky, rows, xt };
+}
+async function bcvcRead(file, prog) {
+  const lines = [];
+  if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+    const pages = await pdfPages(file, prog);
+    pages.forEach(p => { const ws = p.words.slice().sort((a, b) => (a.y1 - b.y1) || (a.x0 - b.x0)); let cur = null, L = [];
+      ws.forEach(w => { if (!cur || Math.abs(w.y1 - cur.y) > 4) { cur = { y: w.y1, ws: [] }; L.push(cur); } cur.ws.push(w); });
+      L.forEach(l => lines.push(l.ws.sort((a, b) => a.x0 - b.x0).map(w => w.t).join(" "))); });
+  } else {
+    await lib("ExcelJS"); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+    const cv = v => { if (v == null) return ""; if (typeof v === "number") return String(Math.round(v)); if (typeof v === "object") { if ("result" in v) return cv(v.result); if (v.richText) return v.richText.map(x => x.text).join(""); if (v.text) return String(v.text); } return String(v); };
+    wb.eachSheet(ws => ws.eachRow(r => lines.push((r.values || []).slice(1).map(cv).filter(x => x !== "").join(" "))));
+  }
+  return bcvcParseLines(lines);
+}
+function bcvcCalc(rep) {
+  const CP = nmCPn(), BL = nmBLn(), doi = (S.cfg.doi || []).map(d => d.ten);
+  const nmK = t => t.nm === CP ? "cp" : t.nm === BL ? "bl" : (!t.nm && (t.loai === "Mủ tạp") && bcXT(t.xe)) ? "cp" : "";
+  const z = () => ({ ok: 0, cho: 0, n: 0 }), sys = {}, xt = {}, notes = { noNM: [], noKg: 0, tm: 0, tmKg: 0 };
+  doi.forEach(d => sys[d] = { cpMN: z(), cpMT: z(), blMN: z(), blMT: z() });
+  (S.trips || []).forEach(t => {
+    if (t.st === "huy" || !["Mủ nước", "Mủ tạp", undefined, ""].includes(t.loai)) return;
+    const mt = t.loai === "Mủ tạp", kg = +t.kg || 0, st = t.st === "ok" ? "ok" : "cho";
+    if (!sys[t.nguon]) { if (!mt && kg) { notes.tm++; notes.tmKg += kg; } return; }
+    if (mt && !kg) { notes.noKg++; return; }
+    const k = nmK(t); if (!k) { notes.noNM.push(t); return; }
+    const c = sys[t.nguon][k + (mt ? "MT" : "MN")]; c[st] += kg; c.n++;
+    if (mt && bcXT(t.xe)) { const g = xt[t.nguon] = xt[t.nguon] || z(); g[st] += kg; g.n++; }
+  });
+  return { CP, BL, doi, sys, xt, notes };
+}
+function bcvcHTML() {
+  const rep = bcvcDoc(), kyT = S.ky.slice(5) + "/" + S.ky.slice(0, 4), can = S.canEdit || canApprove();
+  const head = `<div class="row" style="gap:8px;flex-wrap:wrap">${can ? `<span class="btn ${rep ? "" : "pri"} filebtn">📑 ${rep ? "Nạp lại" : "Nạp"} báo cáo tháng ${kyT} (PDF/Excel)<input id="bc-file" type="file" accept=".pdf,application/pdf,.xlsx"></span>` : ""}${rep ? `<span class="hint">Báo cáo đã nạp: <b>${h(rep.file || "")}</b> · ${h(rep.by || "")} ${rep.at ? dmy(rep.at.slice(0, 10)) : ""}</span>` : ""}</div>`;
+  if (!rep) return head + `<div class="hint" style="margin-top:8px">Nạp file <b>Báo cáo tổng hợp sản lượng mủ vận chuyển về các nhà máy</b> (P.QLCL xác nhận) của tháng ${kyT} để so với sản lượng chuyến xe trên hệ thống – theo từng đơn vị, nhà máy, mủ nước / mủ tạp.</div>`;
+  const C = bcvcCalc(rep), R0 = rep.rows || {}, lab = { cpMN: "Mủ nước", cpMT: "Mủ tạp", blMN: "Mủ nước", blMT: "Mủ tạp" };
+  const T = { bc: 0, ok: 0, cho: 0 }, TT = {}; let nLech = 0;
+  const line = (d, k, bc, c, sub) => {
+    const lech = c.ok - bc, khop = Math.abs(lech) < 1, khopCho = !khop && Math.abs(c.ok + c.cho - bc) < 1; if (!khop && !sub) nLech++;
+    const chip = khop ? `<span class="chip ok">Khớp</span>` : khopCho ? `<span class="chip cho">Khớp khi xác nhận ${nm(c.cho)} kg đang chờ</span>` : `<span class="chip huy">Lệch ${lech > 0 ? "+" : ""}${nm(lech)}</span>`;
+    return `<tr${sub ? ' style="font-weight:700;background:var(--soft,#f1f5f9)"' : ""}><td>${h(d)}</td><td>${h(k)}</td><td class="r num">${nm(bc)}</td><td class="r num">${nm(c.ok)}</td><td class="r num">${c.cho ? nm(c.cho) : "–"}</td><td class="r num">${khop ? "0" : (lech > 0 ? "+" : "") + nm(lech)}</td><td>${chip}</td></tr>`;
+  };
+  let body = "";
+  [["cp", C.CP || "NM Cuaparis"], ["bl", C.BL || "NM Bố Lá - Ly Tâm"]].forEach(([n, nmT]) => ["MN", "MT"].forEach(l => {
+    const k = n + l, sub = { ok: 0, cho: 0 }; let bcS = 0, rs = "";
+    C.doi.forEach(d => { const bc = (R0[d] || {})[k] || 0, c = C.sys[d][k]; if (!bc && !c.ok && !c.cho) return; rs += line(d, "", bc, c); bcS += bc; sub.ok += c.ok; sub.cho += c.cho; });
+    T.bc += bcS; T.ok += sub.ok; T.cho += sub.cho; TT[k] = { bc: bcS, ok: sub.ok };
+    body += `<tr><td colspan="7" style="background:#e6f4f1;font-weight:700">${h(nmT)} · ${lab[k]}</td></tr>` + rs + line("Cộng", nmT.replace(/^NM\s*/i, "NM ") + " · " + lab[k], bcS, sub, true);
+  }));
+  const rt = R0._TONG; const totChk = rt ? Math.abs((rt.cpMN + rt.cpMT + rt.blMN + rt.blMT) - T.bc) < 1 : true;
+  body += line("TỔNG CỘNG 2 nhà máy", "MN + MT", T.bc, T, true);
+  const xtR = rep.xt || {}, xtKeys = Object.keys(xtR);
+  const xtBody = xtKeys.map(nt => { const r = xtR[nt], c = C.xt[r.doi] || { ok: 0, cho: 0 }; return line(`Xe ${r.xe} (${nt})`, r.doi, r.kg, c); }).join("");
+  const xtSum = xtKeys.reduce((a, nt) => { const r = xtR[nt], c = C.xt[r.doi] || { ok: 0, cho: 0 }; a.bc += r.kg; a.ok += c.ok; a.cho += c.cho; return a; }, { bc: 0, ok: 0, cho: 0 });
+  const N = C.notes, nn = [];
+  if (N.noKg) nn.push(`${N.noKg} chuyến mủ tạp chỉ nhập theo công (không có kg) – không cộng được vào số mủ tạp.`);
+  if (N.noNM.length) nn.push(`${N.noNM.length} chuyến chưa ghi nhà máy (${nm(N.noNM.reduce((a, t) => a + (+t.kg || 0), 0))} kg) – mở Theo ngày để bổ sung.`);
+  if (N.tm) nn.push(`Thu mua / nguồn ngoài đội: ${N.tm} chuyến, ${nm(N.tmKg)} kg – báo cáo không tính, đã loại khỏi đối chiếu.`);
+  if (!totChk) nn.push(`Dòng TỔNG CỘNG trong file (${nm(rt.cpMN + rt.cpMT + rt.blMN + rt.blMT)} kg) khác tổng các đơn vị (${nm(T.bc)} kg) – kiểm tra lại file.`);
+  if (rep.repKy && rep.repKy !== S.ky) nn.unshift(`<b>File là báo cáo tháng ${rep.repKy.slice(5)}/${rep.repKy.slice(0, 4)}, không phải tháng đang xem.</b>`);
+  return head + `<div class="kpis" style="margin-top:10px">${kpiBox("Báo cáo (MN + MT)", nm(T.bc), "kg")}${kpiBox("Hệ thống đã xác nhận", nm(T.ok), "kg")}${kpiBox("Đang chờ xác nhận", nm(T.cho), "kg")}${kpiBox("Chênh lệch", (T.ok - T.bc > 0 ? "+" : "") + nm(T.ok - T.bc), nLech ? nLech + " dòng lệch" : "khớp tất cả")}</div>
+  <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>Đơn vị</th><th></th><th class="r">Báo cáo</th><th class="r">Hệ thống (đã XN)</th><th class="r">Chờ XN</th><th class="r">Lệch</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
+  ${xtKeys.length ? `<h3 style="margin:14px 0 6px">Mủ tạp xe tải thùng về NM Cuaparis</h3><div class="tw"><table class="t"><thead><tr><th>Xe</th><th>Đơn vị</th><th class="r">Báo cáo</th><th class="r">Hệ thống (đã XN)</th><th class="r">Chờ XN</th><th class="r">Lệch</th><th></th></tr></thead><tbody>${xtBody}${line("Cộng theo xe", "", xtSum.bc, xtSum, true)}</tbody></table></div>` : ""}
+  ${nn.length ? `<div class="banner info" style="margin-top:10px">${nn.map(x => "• " + x).join("<br>")}</div>` : ""}
+  <div class="hint" style="margin-top:8px">Lệch = Hệ thống (đã xác nhận) − Báo cáo. Dòng lệch: dùng <b>Nhập liệu › Phiếu báo SL / ZEN › 🔎 Đối chiếu cả tháng</b> để tìm ngày thiếu chuyến.</div>`;
+}
+function bcvcBind() {
+  const f = $("#bc-file"); if (!f) return;
+  f.onchange = async () => {
+    const file = f.files[0]; if (!file) return; const box = $("#bc-box");
+    try {
+      if (box) box.insertAdjacentHTML("afterbegin", `<div class="hint" id="bc-prog">Đang đọc file…</div>`);
+      const r = await bcvcRead(file, t => { const p = $("#bc-prog"); if (p) p.textContent = t; });
+      const n = Object.keys(r.rows).filter(k => k !== "_TONG").length;
+      if (!n) throw new Error("Không tìm thấy dòng đơn vị nào (ĐSX Bố Lá, Hưng Hòa…) trong file.");
+      if (r.ky && r.ky !== S.ky && !confirm(`File là báo cáo tháng ${r.ky.slice(5)}/${r.ky.slice(0, 4)}, đang xem tháng ${S.ky.slice(5)}/${S.ky.slice(0, 4)}. Vẫn lưu vào tháng đang xem?`)) { render(); return; }
+      await S.db.doc("ops/bcvc_" + S.ky).set({ t: "sys", loai: "bcvc", ky: S.ky, repKy: r.ky || "", rows: r.rows, xt: r.xt, file: file.name, by: S.uid || "", at: nowISO() });
+      toast(`Đã nạp báo cáo: ${n} đơn vị${Object.keys(r.xt).length ? ", " + Object.keys(r.xt).length + " xe tải thùng" : ""}.`);
+      S._noKeep = true; render();
+    } catch (e) { toast("Không đọc được báo cáo: " + (e.message || e), true); render(); }
+  };
+}
 /* ================= KỲ LƯƠNG ================= */
 const FORM_LIST = [["bbnt", "Biên bản nghiệm thu chi phí SX"], ["ptl", "Bảng phân toán tiền lương"], ["thl", "Bảng tổng hợp lương"], ["cc", "Bảng chấm công các tổ"], ["tlvc", "Bảng tính lương VC, rửa xe"], ["ttl", "Bảng thanh toán lương (ký nhận)"], ["agc", "Quyết toán AGC chi tiết"], ["thagc", "Tổng hợp AGC"], ["nvr", "Bảng kê lương BS nghỉ việc riêng"], ["ccvs", "Chấm công dọn vệ sinh"], ["dnvs", "Giấy đề nghị TT dọn vệ sinh"], ["nt", "Danh sách nhà trẻ - mẫu giáo"], ["ccpe", "Bảng chấm công xưởng PE"], ["ptpe", "Phân toán lương xưởng PE"], ["ttpe", "Thanh toán lương xưởng PE"], ["bbntpe", "Biên bản nghiệm thu chi phí xưởng PE"], ["nkpe", "Giấy đề nghị nhập kho thành phẩm PE"], ["xkpe", "Giấy đề nghị xuất kho hạt nhựa"], ["ctl", "Danh sách chi tiết lương"], ["dsck", "Danh sách chuyển khoản lương Đội xe - Cơ khí"], ["dsckpe", "Danh sách chuyển khoản lương xưởng PE"]];
 const PE_FORMS = ["ccpe", "ptpe", "ttpe", "bbntpe", "nkpe", "xkpe", "dsckpe"];
