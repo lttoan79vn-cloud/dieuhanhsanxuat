@@ -3364,20 +3364,25 @@ async function bcvcRead(file, prog) {
 }
 function bcvcCalc(rep) {
   const CP = nmCPn(), BL = nmBLn(), doi = (S.cfg.doi || []).map(d => d.ten);
-  const nmK = t => t.nm === CP ? "cp" : t.nm === BL ? "bl" : (!t.nm && (t.loai === "Mủ tạp") && bcXT(t.xe)) ? "cp" : "";
-  const z = () => ({ ok: 0, cho: 0, n: 0 }), sys = {}, xt = {}, notes = { noNM: [], noKg: 0, tm: 0, tmKg: 0 };
+  // Báo cáo gộp "NM Bố Lá - Ly Tâm": mọi nhà máy tên có Bố Lá / Ly Tâm đều vào nhóm BL
+  const nmK = t => { const k = kd(t.nm); if (!k) return (t.loai === "Mủ tạp" && bcXT(t.xe)) ? "cp" : ""; if (t.nm === CP || /cua ?paris|\bcp\b/.test(k)) return "cp"; if (t.nm === BL || /bo la|ly tam|\bbl\b|\blt\b/.test(k)) return "bl"; return ""; };
+  const z = () => ({ ok: 0, cho: 0, n: 0, d: {} }), add = (c, t, st, kg) => { c[st] += kg; c.n++; const g = c.d[t.ngay] = c.d[t.ngay] || { ok: 0, cho: 0, n: 0 }; g[st] += kg; g.n++; };
+  const sys = {}, xt = {}, grp = () => ({}), notes = { noNM: grp(), noKg: 0, khac: grp(), loai: grp() };
+  const put = (G, k, kg) => { const g = G[k || "(trống)"] = G[k || "(trống)"] || { n: 0, kg: 0 }; g.n++; g.kg += kg; };
   doi.forEach(d => sys[d] = { cpMN: z(), cpMT: z(), blMN: z(), blMT: z() });
   (S.trips || []).forEach(t => {
-    if (t.st === "huy" || !["Mủ nước", "Mủ tạp", undefined, ""].includes(t.loai)) return;
-    const mt = t.loai === "Mủ tạp", kg = +t.kg || 0, st = t.st === "ok" ? "ok" : "cho";
-    if (!sys[t.nguon]) { if (!mt && kg) { notes.tm++; notes.tmKg += kg; } return; }
+    if (t.st === "huy") return; const kg = +t.kg || 0;
+    if (!["Mủ nước", "Mủ tạp", undefined, ""].includes(t.loai)) { if (kg) put(notes.loai, t.loai, kg); return; }
+    const mt = t.loai === "Mủ tạp", st = t.st === "ok" ? "ok" : "cho";
+    if (!sys[t.nguon]) { if (kg) put(notes.khac, t.nguon, kg); return; }
     if (mt && !kg) { notes.noKg++; return; }
-    const k = nmK(t); if (!k) { notes.noNM.push(t); return; }
-    const c = sys[t.nguon][k + (mt ? "MT" : "MN")]; c[st] += kg; c.n++;
-    if (mt && bcXT(t.xe)) { const g = xt[t.nguon] = xt[t.nguon] || z(); g[st] += kg; g.n++; }
+    if (mt && bcXT(t.xe)) { const g = xt[t.nguon] = xt[t.nguon] || z(); add(g, t, st, kg); return; }   // xe tải thùng: báo cáo ghi riêng ở phần Ghi chú
+    const k = nmK(t); if (!k) { put(notes.noNM, t.nm, kg); return; }
+    add(sys[t.nguon][k + (mt ? "MT" : "MN")], t, st, kg);
   });
   return { CP, BL, doi, sys, xt, notes };
 }
+let bcvcSeq = 0;
 function bcvcHTML() {
   const rep = bcvcDoc(), kyT = S.ky.slice(5) + "/" + S.ky.slice(0, 4), can = S.canEdit || canApprove();
   const head = `<div class="row" style="gap:8px;flex-wrap:wrap">${can ? `<span class="btn ${rep ? "" : "pri"} filebtn">📑 ${rep ? "Nạp lại" : "Nạp"} báo cáo tháng ${kyT} (PDF/Excel)<input id="bc-file" type="file" accept=".pdf,application/pdf,.xlsx"></span>` : ""}${rep ? `<span class="hint">Báo cáo đã nạp: <b>${h(rep.file || "")}</b> · ${h(rep.by || "")} ${rep.at ? dmy(rep.at.slice(0, 10)) : ""}</span>` : ""}</div>`;
@@ -3387,7 +3392,9 @@ function bcvcHTML() {
   const line = (d, k, bc, c, sub) => {
     const lech = c.ok - bc, khop = Math.abs(lech) < 1, khopCho = !khop && Math.abs(c.ok + c.cho - bc) < 1; if (!khop && !sub) nLech++;
     const chip = khop ? `<span class="chip ok">Khớp</span>` : khopCho ? `<span class="chip cho">Khớp khi xác nhận ${nm(c.cho)} kg đang chờ</span>` : `<span class="chip huy">Lệch ${lech > 0 ? "+" : ""}${nm(lech)}</span>`;
-    return `<tr${sub ? ' style="font-weight:700;background:var(--soft,#f1f5f9)"' : ""}><td>${h(d)}</td><td>${h(k)}</td><td class="r num">${nm(bc)}</td><td class="r num">${nm(c.ok)}</td><td class="r num">${c.cho ? nm(c.cho) : "–"}</td><td class="r num">${khop ? "0" : (lech > 0 ? "+" : "") + nm(lech)}</td><td>${chip}</td></tr>`;
+    const dd = !sub && c.d ? Object.keys(c.d).sort() : [], did = dd.length ? "bcd" + (++bcvcSeq) : "";
+    const det = did ? `<tr id="${did}" hidden><td colspan="7" style="background:#fafafa"><div class="hint" style="margin-bottom:4px">Sản lượng hệ thống theo ngày (${c.n} chuyến) – so với sổ theo dõi hằng ngày của P.QLCL để tìm ngày lệch:</div><div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px">${dd.map(x => `<span class="mono">${x.slice(8)}/${x.slice(5, 7)}: <b>${nm(c.d[x].ok)}</b>${c.d[x].cho ? ` <i style="color:#b45309">(+${nm(c.d[x].cho)} chờ)</i>` : ""}</span>`).join("")}</div></td></tr>` : "";
+    return `<tr${sub ? ' style="font-weight:700;background:var(--soft,#f1f5f9)"' : did ? ` data-bcd="${did}" style="cursor:pointer" title="Bấm để xem theo ngày"` : ""}><td>${h(d)}${did ? ' <small class="hint">▸ ngày</small>' : ""}</td><td>${h(k)}</td><td class="r num">${nm(bc)}</td><td class="r num">${nm(c.ok)}</td><td class="r num">${c.cho ? nm(c.cho) : "–"}</td><td class="r num">${khop ? "0" : (lech > 0 ? "+" : "") + nm(lech)}</td><td>${chip}</td></tr>` + det;
   };
   let body = "";
   [["cp", C.CP || "NM Cuaparis"], ["bl", C.BL || "NM Bố Lá - Ly Tâm"]].forEach(([n, nmT]) => ["MN", "MT"].forEach(l => {
@@ -3403,8 +3410,11 @@ function bcvcHTML() {
   const xtSum = xtKeys.reduce((a, nt) => { const r = xtR[nt], c = C.xt[r.doi] || { ok: 0, cho: 0 }; a.bc += r.kg; a.ok += c.ok; a.cho += c.cho; return a; }, { bc: 0, ok: 0, cho: 0 });
   const N = C.notes, nn = [];
   if (N.noKg) nn.push(`${N.noKg} chuyến mủ tạp chỉ nhập theo công (không có kg) – không cộng được vào số mủ tạp.`);
-  if (N.noNM.length) nn.push(`${N.noNM.length} chuyến chưa ghi nhà máy (${nm(N.noNM.reduce((a, t) => a + (+t.kg || 0), 0))} kg) – mở Theo ngày để bổ sung.`);
-  if (N.tm) nn.push(`Thu mua / nguồn ngoài đội: ${N.tm} chuyến, ${nm(N.tmKg)} kg – báo cáo không tính, đã loại khỏi đối chiếu.`);
+  const lst = G => Object.keys(G).sort((x, y) => G[y].kg - G[x].kg).map(k => `<b>${h(k)}</b> ${G[k].n} chuyến, ${nm(G[k].kg)} kg`).join("; ");
+  if (Object.keys(N.noNM).length) nn.push(`Chuyến có tên nhà máy không nhận ra là Cuaparis hay Bố Lá – Ly Tâm (chưa đưa vào đối chiếu): ${lst(N.noNM)}. Sửa tên nhà máy ở Danh mục hoặc ở chuyến.`);
+  if (Object.keys(N.khac).length) nn.push(`Nguồn không phải 6 đội (thu mua, nguồn khác – báo cáo không tính): ${lst(N.khac)}.`);
+  if (Object.keys(N.loai).length) nn.push(`Loại vận chuyển khác (không phải mủ nước / mủ tạp): ${lst(N.loai)}.`);
+  nn.push(`Mủ tạp xe tải thùng 1T–4T được so riêng ở bảng dưới (theo phần Ghi chú của báo cáo), không cộng vào cột mủ tạp từng đơn vị.`);
   if (!totChk) nn.push(`Dòng TỔNG CỘNG trong file (${nm(rt.cpMN + rt.cpMT + rt.blMN + rt.blMT)} kg) khác tổng các đơn vị (${nm(T.bc)} kg) – kiểm tra lại file.`);
   if (rep.repKy && rep.repKy !== S.ky) nn.unshift(`<b>File là báo cáo tháng ${rep.repKy.slice(5)}/${rep.repKy.slice(0, 4)}, không phải tháng đang xem.</b>`);
   return head + `<div class="kpis" style="margin-top:10px">${kpiBox("Báo cáo (MN + MT)", nm(T.bc), "kg")}${kpiBox("Hệ thống đã xác nhận", nm(T.ok), "kg")}${kpiBox("Đang chờ xác nhận", nm(T.cho), "kg")}${kpiBox("Chênh lệch", (T.ok - T.bc > 0 ? "+" : "") + nm(T.ok - T.bc), nLech ? nLech + " dòng lệch" : "khớp tất cả")}</div>
@@ -3414,6 +3424,7 @@ function bcvcHTML() {
   <div class="hint" style="margin-top:8px">Lệch = Hệ thống (đã xác nhận) − Báo cáo. Dòng lệch: dùng <b>Nhập liệu › Phiếu báo SL / ZEN › 🔎 Đối chiếu cả tháng</b> để tìm ngày thiếu chuyến.</div>`;
 }
 function bcvcBind() {
+  $$("[data-bcd]").forEach(r => r.onclick = () => { const x = document.getElementById(r.dataset.bcd); if (x) x.hidden = !x.hidden; });
   const f = $("#bc-file"); if (!f) return;
   f.onchange = async () => {
     const file = f.files[0]; if (!file) return; const box = $("#bc-box");
