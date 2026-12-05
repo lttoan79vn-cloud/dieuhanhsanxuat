@@ -185,7 +185,7 @@ button{font:inherit}
    Dùng chung máy chủ PHR (Apps Script), dữ liệu trên Google Drive của Admin và tài khoản, phân quyền PHR.
    Chương trình Điều hành SX (app.html) là cùng một mã nguồn với mục “Điều hành sản xuất” trong PHR, chạy trong khung bên dưới
    qua cầu nối window.phrSxBridge. Tài khoản phần mềm cân ZEN và khóa AI chỉ nằm trên máy chủ. */
-const SXA_VERSION = 'V22.450';
+const SXA_VERSION = 'V22.451';
 const PHR_URL = 'https://lttoan79vn-cloud.github.io/hosodautuxdcb/';
 const PHR_AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbwwhWYlyQHzNussNTiMOXy0fbOFsXHeXKedQE4zAz_i-20gWh0q_0KFm5grr-xGoBj_Gg/exec';
 /* V22.434: phiên đăng nhập RIÊNG của trang Điều hành SX – khóa lưu trên máy khác hoàn toàn với chương trình PHR (đăng nhập, thoát độc lập) */
@@ -405,6 +405,11 @@ function qrDraw() {
 /* ---------- cầu nối cho chương trình Điều hành SX trong khung ---------- */
 const tok = () => LS.get(K.tok) || '';
 window.phrSxBridge = {
+  badge(n, items) {   // V22.451: số nền đỏ trên biểu tượng ứng dụng + tiêu đề tab khi có việc chờ xác nhận / phê duyệt
+    n = +n || 0; try { if (navigator.setAppBadge) { n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (_) { }
+    try { const t0 = document.title.replace(/^\(\d+\+?\)\s*/, ''); document.title = n ? `(${n > 99 ? '99+' : n}) ${t0}` : t0; } catch (_) { }
+    try { const k = 'sxa_bdg_' + new Date().toISOString().slice(0, 10); if (n && typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.visibilityState !== 'visible' && +(localStorage.getItem(k) || 0) < n) { localStorage.setItem(k, String(n)); new Notification('Điều hành SX – việc chờ xử lý', { body: (items || []).join('\n') || n + ' việc chờ xác nhận', tag: 'sxa-badge', icon: 'icon-192.png' }); } } catch (_) { }
+  },
   async call(fn, args) {
     const r = await api('sx', Object.assign({}, args || {}, { fn, token: tok() }));
     if (r && r.code === 'auth') { chip('warn', '⚠ Phiên đăng nhập hết hạn'); showLogin(r.msg || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'); }
