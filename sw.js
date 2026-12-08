@@ -1,6 +1,6 @@
 /* Điều hành sản xuất PHR – service worker riêng của trang: tải bản mới nhất khi có mạng, dùng bản đã lưu khi mất mạng.
    Dữ liệu luôn đi qua máy chủ PHR, không lưu trong bộ nhớ đệm. */
-const C = 'sxa-V22.458';
+const C = 'sxa-V22.459';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png']).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.indexOf('sxa-') === 0 && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
