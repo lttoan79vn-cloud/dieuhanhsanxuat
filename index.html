@@ -185,7 +185,7 @@ button{font:inherit}
    Dùng chung máy chủ PHR (Apps Script), dữ liệu trên Google Drive của Admin và tài khoản, phân quyền PHR.
    Chương trình Điều hành SX (app.html) là cùng một mã nguồn với mục “Điều hành sản xuất” trong PHR, chạy trong khung bên dưới
    qua cầu nối window.phrSxBridge. Tài khoản phần mềm cân ZEN và khóa AI chỉ nằm trên máy chủ. */
-const SXA_VERSION = 'V22.460';
+const SXA_VERSION = 'V22.461';
 const PHR_URL = 'https://lttoan79vn-cloud.github.io/hosodautuxdcb/';
 const PHR_AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbwwhWYlyQHzNussNTiMOXy0fbOFsXHeXKedQE4zAz_i-20gWh0q_0KFm5grr-xGoBj_Gg/exec';
 /* V22.434: phiên đăng nhập RIÊNG của trang Điều hành SX – khóa lưu trên máy khác hoàn toàn với chương trình PHR (đăng nhập, thoát độc lập) */
@@ -518,5 +518,58 @@ $('#b-reload').onclick = () => { if (opened) openFrame(); else boot(); };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 boot(); setTimeout(checkVer, 4000);
 </script>
+<style>
+.lg-rem{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:14px;cursor:pointer;user-select:none}
+.lg-rem input{width:18px;height:18px;margin:0;flex:none}
+.lg-rem-hint{font-size:12px;color:#92400e;margin:-8px 0 10px;display:none}.lg-rem-hint.show{display:block}
+</style>
+<script>
+/* V22.461: Ghi nhớ mật khẩu – mã hóa AES-GCM (khóa không trích xuất được, giữ trong IndexedDB), tự điền lần sau; bỏ chọn là xóa; sai mật khẩu đã nhớ là tự xóa */
+(function () {
+  const KON = 'sxa_remember_on', DBN = 'sxa_rm', STN = 'k', $ = s => document.querySelector(s);
+  const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), ub = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const ok = () => !!(window.indexedDB && window.crypto && crypto.subtle);
+  function db() { return new Promise((r1, r2) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore(STN); r.onsuccess = () => r1(r.result); r.onerror = () => r2(r.error); }); }
+  async function get(k) { const d = await db(); return new Promise((a, b) => { const t = d.transaction(STN).objectStore(STN).get(k); t.onsuccess = () => a(t.result); t.onerror = () => b(t.error); }); }
+  async function put(k, v) { const d = await db(); return new Promise((a, b) => { const t = d.transaction(STN, 'readwrite'); t.objectStore(STN).put(v, k); t.oncomplete = () => a(); t.onerror = () => b(t.error); }); }
+  async function forget() { try { const d = await db(); await new Promise(a => { const t = d.transaction(STN, 'readwrite'); t.objectStore(STN).delete('pw'); t.oncomplete = a; t.onerror = a; }); } catch (_) { } }
+  async function key() { let k = await get('aes'); if (!k) { k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); await put('aes', k); } return k; }
+  async function save(u, pw) { const k = await key(), iv = crypto.getRandomValues(new Uint8Array(12)); const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(pw)); await put('pw', { u, iv: b64(iv), c: b64(c), at: Date.now() }); }
+  async function load() { const o = await get('pw'), k = await get('aes'); if (!o || !k) return null; return { u: o.u, pw: new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub(o.iv) }, k, ub(o.c))) }; }
+  const on = () => { try { return localStorage.getItem(KON) === '1'; } catch (_) { return false; } }, setOn = v => { try { localStorage.setItem(KON, v ? '1' : '0'); } catch (_) { } };
+  let filled = '', pend = null;
+  function ui() {
+    const pw = $('#lg-pw'); if (!pw || $('#lg-remember')) return;
+    const lab = pw.closest('label') || pw, d = document.createElement('div');
+    d.innerHTML = '<label class="lg-rem"><input type="checkbox" id="lg-remember"> Ghi nhớ mật khẩu trên thiết bị này</label><div class="lg-rem-hint" id="lg-rem-hint">Không chọn trên máy dùng chung. Mật khẩu được mã hóa, chỉ lưu trên thiết bị này.</div>';
+    lab.parentNode.insertBefore(d, lab.nextSibling);
+    const cb = $('#lg-remember'); cb.checked = on(); if (!ok()) cb.disabled = true; hint();
+    cb.addEventListener('change', () => { setOn(cb.checked); hint(); if (!cb.checked) { forget(); if (filled && pw.value === filled) pw.value = ''; filled = ''; } });
+    pw.addEventListener('input', () => { filled = ''; });
+    $('#lg-id').addEventListener('input', () => { if (filled && pw.value === filled) { pw.value = ''; filled = ''; } });
+  }
+  function hint() { const h = $('#lg-rem-hint'), cb = $('#lg-remember'); if (h && cb) h.classList.toggle('show', cb.checked); }
+  async function fill() {
+    ui(); if (!on() || !ok()) return; let r = null; try { r = await load(); } catch (_) { }
+    if (!r) return; const id = $('#lg-id'), pw = $('#lg-pw'), cur = (id.value || '').trim().toLowerCase();
+    let em = ''; try { em = (JSON.parse(localStorage.getItem('sxa_uname_map') || '{}') || {})[String(r.u).toLowerCase()] || ''; } catch (_) { }
+    if (cur && cur !== String(r.u).toLowerCase() && cur !== String(em).toLowerCase() && cur !== String(localStorage.getItem('sxa_email') || '').toLowerCase()) return;
+    id.value = r.u; if (!pw.value) { pw.value = r.pw; filled = r.pw; }
+  }
+  // ghi nhận lúc bấm Đăng nhập (trước khi ô mật khẩu bị xóa), lưu khi màn hình đăng nhập đóng lại (đăng nhập thành công)
+  document.addEventListener('submit', ev => { if (ev.target && ev.target.id === 'lg-form') { const cb = $('#lg-remember'); pend = { u: ($('#lg-id').value || '').trim(), pw: $('#lg-pw').value, rem: !!(cb && cb.checked), auto: !!(filled && $('#lg-pw').value === filled) }; } }, true);
+  function watch() {
+    const L = $('#login'), M = $('#lg-msg'); if (!L) return;
+    new MutationObserver(async () => {
+      if (L.hidden) { if (pend) { const p = pend; pend = null; filled = ''; try { if (p.rem && ok() && p.pw) { setOn(true); await save(p.u, p.pw); } else if (!p.rem) { setOn(false); await forget(); } } catch (_) { } } }
+      else setTimeout(fill, 60);
+    }).observe(L, { attributes: true, attributeFilter: ['hidden'] });
+    if (M) new MutationObserver(async () => { if (pend && pend.auto && /Mật khẩu không đúng/i.test(M.textContent || '')) { pend = null; await forget(); filled = ''; $('#lg-pw').value = ''; M.textContent = 'Mật khẩu đã ghi nhớ không còn đúng (có thể đã đổi). Đã xóa – vui lòng nhập mật khẩu mới.'; } }).observe(M, { childList: true, characterData: true, subtree: true });
+    if (!L.hidden) setTimeout(fill, 100);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+})();
+</script>
+
 </body>
 </html>
