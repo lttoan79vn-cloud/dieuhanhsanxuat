@@ -2865,7 +2865,7 @@ function entryRow(kind, o) {
   return `<div class="ticket"><div><div>${title}</div><div class="meta">${meta}</div></div><div class="amt">${amt}<div>${stChip(o.st)}</div></div>
   <div class="act">${o.photo ? `<img class="th" src="/_blob/${h(o.photo)}" alt="Ảnh phiếu" data-photo="${h(o.photo)}">` : ""}<span class="hint">Nhập ${tm(o.at)} · ${U(o.by)}${o.okBy ? ` · Xác nhận ${U(o.okBy)}` : ""}${o.st === "huy" && o.lyDoHuy ? " · " + h(o.lyDoHuy) : (kind !== "nghi" && o.lyDo ? " · " + h(o.lyDo) : "")}</span><span style="flex:1"></span>
   ${canApprove() && o.st === "cho" && !locked() ? `<button class="btn sm pri" data-ok="${kind}:${h(o._id)}">Xác nhận</button>` : ""}
-  ${canCancel ? `<button class="btn sm" data-edit="${kind}:${h(o._id)}">Sửa</button><button class="btn sm danger" data-cancel="${kind}:${h(o._id)}">Hủy</button>` : ""}</div></div>`;
+  ${canCancel ? `<button class="btn sm" data-edit="${kind}:${h(o._id)}">Sửa</button><button class="btn sm danger" data-cancel="${kind}:${h(o._id)}">Hủy</button>` : ""}${isAdm() && kind !== "nghi" ? `${!canCancel ? `<button class="btn sm" data-sv-edit="${kind}:${h(o._id)}" title="Quản trị: sửa số liệu (kể cả kỳ đã khóa)">Sửa</button>` : ""}<button class="btn sm danger ghost" data-sv-del="${kind}:${h(o._id)}" title="Quản trị: xóa hẳn mục nhập sai">Xóa</button>` : ""}</div></div>`;
 }
 function nhapList() {
   const N = S.nh; if (!N.ms) return "";
@@ -3061,6 +3061,8 @@ function bindRows(el) {
   $$("[data-ok]", el).forEach(b => b.onclick = async () => { const [k, o] = findObj(b.dataset.ok); if (!o || locked()) return; b.disabled = true; try { await upd(COLL[k][0], o, { st: "ok", okBy: S.uid || "", okAt: nowISO() }, "Xác nhận"); } catch (e) { toast("Lỗi: " + (e.code || e.message), true); b.disabled = false; } });
   $$("[data-cancel]", el).forEach(b => b.onclick = () => { const [k, o] = findObj(b.dataset.cancel); if (o) reasonModal(k, o); });
   $$("[data-edit]", el).forEach(b => b.onclick = () => { const [k, o] = findObj(b.dataset.edit); if (o) editModal(k, o); });
+  $$("[data-sv-edit]", el).forEach(b => b.onclick = () => { const [k, o] = findObj(b.dataset.svEdit); if (!o || !isAdm()) return; if (locked() && !confirm(`Kỳ ${S.ky} đã khóa tính lương. Vẫn sửa số liệu? (nhớ tính lại lương sau khi sửa)`)) return; editModal(k, o); });
+  $$("[data-sv-del]", el).forEach(b => b.onclick = () => { const [k, o] = findObj(b.dataset.svDel); if (o) svDel(k, o); });
 }
 function reasonModal(k, o) {
   const m = openModal(`<div class="mh"><b>Hủy mục đã nhập</b><button class="btn sm" data-close>Đóng</button></div><div class="mb"><p style="margin-top:0">${k === "trip" ? "Phiếu <b class='mono'>" + h(o.phieu) + "</b>" : k === "nghi" ? "Đơn nghỉ " + dmy(o.tu) + "–" + dmy(o.den) : "Mục này"} sẽ chuyển sang "Đã hủy"${k === "nghi" ? ", các ngày nghỉ trở về chưa chấm công" : " và không tính lương"}. Lịch sử vẫn được giữ.</p><label class="field"><span>Lý do hủy *</span><input id="rs" placeholder="VD: nhập trùng, sai khối lượng"></label><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-close>Thôi</button><button class="btn danger" id="rs-ok">Hủy mục này</button></div></div>`, "narrow");
@@ -3305,12 +3307,69 @@ async function importTemplate() {
 function vDuyet() {
   const tabs = dvTabs().map(([k, t]) => [k, t, dvList(k).length]);
   if (!tabs.some(x => x[0] === S.dv)) S.dv = tabs[0][0];
-  const tab = S.dv, list = dvList(tab).map(o => [tab === "trips" ? "trip" : tab, o]);
+  const tab = S.dv; if (tab === "sua") return topbar(unit() === "PE" ? "Xác nhận sản lượng · Xưởng PE" : "Xác nhận chuyến & công việc · Đội xe - Cơ khí") + `<div class="tabs2" role="tablist">${tabs.map(([k, t, n]) => `<button role="tab" data-dv="${k}" aria-selected="${tab === k}">${t} ${n ? `<span class="badge">${n}</span>` : ""}</button>`).join("")}</div>` + svView();
+  const list = dvList(tab).map(o => [tab === "trips" ? "trip" : tab, o]);
   return topbar(unit() === "PE" ? "Xác nhận sản lượng · Xưởng PE" : "Xác nhận chuyến & công việc · Đội xe - Cơ khí") + `<div class="tabs2" role="tablist">${tabs.map(([k, t, n]) => `<button role="tab" data-dv="${k}" aria-selected="${tab === k}">${t} ${n ? `<span class="badge">${n}</span>` : ""}</button>`).join("")}</div>
   ${list.length ? `<div class="row" style="margin-bottom:10px"><button class="btn pri" id="dv-all" ${locked() ? "disabled" : ""}>Xác nhận tất cả ${list.length} mục đang chờ</button><span class="hint">Kiểm tra ảnh phiếu trước khi xác nhận hàng loạt.</span></div>` : ""}
   <div class="list" id="dv-list">${list.length ? list.map(([k, o]) => duyetRow(k, o)).join("") : `<div class="card empty"><b>Không có mục nào chờ xác nhận</b>Mục do điều hành hoặc Phòng PT&QLKCN nhập được xác nhận ngay khi lưu.</div>`}</div>`;
 }
-function dvTabs() { return unit() === "PE" ? [["pe", "Sản lượng PE"], ["nghi", "Đơn nghỉ"], ["ps", "Phát sinh"]] : [["trips", "Chuyến xe"], ["nghi", "Đơn nghỉ"], ["ps", "Phát sinh"]]; }
+function dvTabs() { return (unit() === "PE" ? [["pe", "Sản lượng PE"], ["nghi", "Đơn nghỉ"], ["ps", "Phát sinh"]] : [["trips", "Chuyến xe"], ["nghi", "Đơn nghỉ"], ["ps", "Phát sinh"]]).concat(role() === "quanly" ? [["sua", "🛠 Sửa / xóa sản lượng"]] : []); }
+/* ===== V22.468: ADMIN sửa / xóa sản lượng đã nhập (kể cả đã xác nhận, kỳ đã khóa) – khi người nhập sai số ===== */
+const isAdm = () => role() === "quanly";
+function svSum(k, o) { const nmS = ms => (staffBy(ms) || {}).ten || "";
+  if (k === "trip") return `Chuyến ${o.phieu || ""} · xe ${o.xe || ""} · ${nmS(o.ms || (S.xe.find(v => v.ma === o.xe) || {}).lai)} · ${dmy(o.ngay)} · ${o.loai === "Mủ nước" ? tan(o.kg) + " tấn" : (o.cong || 0) + " công"}`;
+  if (k === "ps") return `${((S.cfg.cv.find(c => c.ma === o.code)) || {}).ten || o.code} · ${nmS(o.ms) || "khoản chung"} · ${dmy(o.ngay)} · SL ${o.sl}`;
+  if (k === "pe") return `Sản lượng PE ${((S.cfg.sp || []).find(x => x.ma === o.sp) || {}).ten || o.sp} · ${dmy(o.ngay)} · ${nm(o.kg)} kg`;
+  return ""; }
+function svList() {
+  const f = S.svF || (S.svF = { d: "", q: "", huy: false }), L = [];
+  if (unit() === "PE") (S.pe || []).forEach(o => L.push(["pe", o])); else (S.trips || []).forEach(o => L.push(["trip", o]));
+  (S.ps || []).filter(t => t.ms ? inUnit(t.ms) : unit() === "DX").forEach(o => L.push(["ps", o]));
+  const fz = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim(), q = fz(f.q);
+  return L.filter(([k, o]) => (f.huy || o.st !== "huy") && (!f.d || o.ngay === f.d) && (!q || fz(svSum(k, o) + " " + (o.ms || "") + " " + (o.phieu || "") + " " + (o.xe || "") + " " + (o.note || "")).includes(q)))
+    .sort((a, b) => (a[1].ngay === b[1].ngay ? String(b[1].at || "").localeCompare(String(a[1].at || "")) : a[1].ngay < b[1].ngay ? 1 : -1));
+}
+function svRow(k, o) {
+  let r = duyetRow(k, o).replace(/<button class="btn sm" data-edit="[^"]*">Sửa<\/button><button class="btn sm danger" data-cancel="[^"]*">Hủy<\/button>/, "").replace(/<button class="btn sm" data-sv-edit="[^"]*"[^>]*>Sửa<\/button>/, "").replace(/<button class="btn sm danger ghost" data-sv-del="[^"]*"[^>]*>Xóa<\/button>/, "");
+  const id = k + ":" + h(o._id), b = `<button class="btn sm" data-sv-edit="${id}">Sửa số liệu</button>${o.st !== "huy" ? `<button class="btn sm" data-cancel="${id}">Hủy</button>` : ""}<button class="btn sm danger" data-sv-del="${id}">Xóa hẳn</button>`;
+  const i = r.lastIndexOf("</div></div>"); return i > 0 ? r.slice(0, i) + b + r.slice(i) : r + b;
+}
+function svView() {
+  const f = S.svF || (S.svF = { d: "", q: "", huy: false }), L = svList(), sh = L.slice(0, 300);
+  return `<div class="card" style="margin-bottom:10px"><div class="row" style="gap:8px;align-items:end;flex-wrap:wrap">
+    <label class="field" style="min-width:150px"><span>Ngày</span><input type="date" id="sv-d" value="${h(f.d)}" min="${S.ky}-01" max="${S.ky}-31"></label>
+    <label class="field" style="flex:1;min-width:220px"><span>Tìm (tên, MSNV, số phiếu, xe, công việc, sản phẩm)</span><input id="sv-q" value="${h(f.q)}" placeholder="VD: 0912, Nguyễn Văn A, 61C-123…"></label>
+    <label style="display:flex;gap:6px;align-items:center;min-height:40px"><input type="checkbox" id="sv-huy" ${f.huy ? "checked" : ""} style="width:auto"> Hiện cả mục đã hủy</label>
+    ${f.d || f.q ? `<button class="btn ghost sm" id="sv-clr">Bỏ lọc</button>` : ""}</div>
+    <p class="hint" style="margin:8px 0 0">Dành cho tài khoản quản trị: sửa hoặc xóa sản lượng đã nhập sai (kể cả đã xác nhận). <b>Sửa số liệu</b> giữ lịch sử giá trị cũ → mới; <b>Hủy</b> giữ lại bản ghi (không tính lương); <b>Xóa hẳn</b> bỏ khỏi dữ liệu, ghi lại ở Lịch sử.${locked() ? ` <b style="color:#b42318">Kỳ ${S.ky} đã khóa tính lương – sửa / xóa sẽ thay đổi số liệu đã chốt, nhớ tính lại lương.</b>` : ""}</p></div>
+    <div class="hint" style="margin:0 0 6px">${L.length} mục${L.length > sh.length ? ` – hiện ${sh.length} mục mới nhất, lọc theo ngày / từ khóa để thu hẹp` : ""}</div>
+    <div class="list" id="sv-list">${sh.length ? sh.map(([k, o]) => svRow(k, o)).join("") : `<div class="card empty"><b>Không có mục nào</b>Đổi ngày hoặc từ khóa tìm kiếm.</div>`}</div>`;
+}
+function svBind() {
+  const f = S.svF; const d = $("#sv-d"), q = $("#sv-q"), hy = $("#sv-huy"), c = $("#sv-clr");
+  if (d) d.onchange = () => { f.d = d.value; S._view = null; render(); };
+  if (q) { let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { f.q = q.value; const l = $("#sv-list"); if (l) { const L = svList().slice(0, 300); l.innerHTML = L.length ? L.map(([k, o]) => svRow(k, o)).join("") : `<div class="card empty"><b>Không có mục nào</b>Đổi ngày hoặc từ khóa tìm kiếm.</div>`; bindRows(l); } }, 250); }; }
+  if (hy) hy.onchange = () => { f.huy = hy.checked; S._view = null; render(); };
+  if (c) c.onclick = () => { f.d = ""; f.q = ""; S._view = null; render(); };
+  bindRows($("#sv-list"));
+}
+function svDel(k, o) {
+  if (!isAdm()) return toast("Chỉ tài khoản quản trị (Phòng PT&QLKCN) được xóa hẳn.", true);
+  openModal(`<div class="mh"><b>Xóa hẳn mục đã nhập</b><button class="btn sm" data-close>Đóng</button></div><div class="mb"><p style="margin-top:0"><b>${h(svSum(k, o))}</b></p>
+    <p class="hint">Mục bị bỏ khỏi dữ liệu và không tính lương; không hoàn tác được (nội dung được ghi lại ở Lịch sử). Nếu chỉ sai số, nên dùng <b>Sửa số liệu</b>.${locked() ? ` <b style="color:#b42318">Kỳ đã khóa tính lương – nhớ tính lại lương sau khi xóa.</b>` : ""}</p>
+    <label class="field"><span>Lý do xóa (bắt buộc)</span><input id="sd-ly" placeholder="VD: nhập trùng phiếu; nhập nhầm người"></label>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>Hủy bỏ</button><button class="btn danger" id="sd-ok">Xóa hẳn</button></div></div>`, "narrow");
+  $("#sd-ly").focus();
+  $("#sd-ok").onclick = async () => {
+    const ly = $("#sd-ly").value.trim(); if (!ly) return toast("Ghi lý do xóa", true);
+    const b = $("#sd-ok"); b.disabled = true; const sum = svSum(k, o);
+    try {
+      await S.db.doc(COLL[k][0] + "/" + o._id).delete();
+      try { const e = { t: nowISO(), u: S.uid || "", a: "Xóa hẳn · lý do: " + ly, o: sum }, ref = S.db.doc("periods/" + S.ky); if (S.period) await ref.update({ xoa: ((S.period.xoa || []).concat([e])).slice(-300) }); else await ref.set({ ky: S.ky, xoa: [e] }); } catch (_) { }
+      closeModal(); toast("Đã xóa: " + sum);
+    } catch (e) { b.disabled = false; toast("Không xóa được: " + (e.code || e.message), true); }
+  };
+}
 function dvList(tab) {
   if (tab === "trips") return S.trips.filter(t => t.st === "cho").sort((a, b) => a.ngay < b.ngay ? -1 : 1);
   if (tab === "pe") return S.pe.filter(t => t.st === "cho");
@@ -3324,6 +3383,7 @@ function duyetRow(k, o) {
 }
 function bDuyet() {
   $$("[data-dv]").forEach(b => b.onclick = () => { S.dv = b.dataset.dv; render(); });
+  if (S.dv === "sua") return svBind();
   bindRows($("#dv-list"));
   const a = $("#dv-all"); if (a) a.onclick = async () => {
     a.disabled = true; a.textContent = "Đang xác nhận…"; const k = S.dv === "trips" ? "trip" : S.dv;
@@ -4447,6 +4507,7 @@ function vLichSu() {
   S.nghi.forEach(o => (o.hist || []).forEach(x => ev.push({ t: x.t, u: x.u, a: x.a, o: `${ngName(o.loai)} · ${name(o.ms)} · ${dmy(o.tu)}–${dmy(o.den)}` })));
   S.pe.forEach(o => (o.hist || []).forEach(x => ev.push({ t: x.t, u: x.u, a: x.a, o: `Sản lượng PE ${o.sp} · ${nm(o.kg)} kg` })));
   ((S.period || {}).hist || []).forEach(x => ev.push({ t: x.t, u: x.u, a: x.a, o: "Tính lương " + S.ky }));
+  ((S.period || {}).xoa || []).forEach(x => ev.push({ t: x.t, u: x.u, a: x.a, o: x.o }));
   Object.entries((S.cc && S.cc.rows) || {}).forEach(([ms, r]) => { if (r.at) ev.push({ t: r.at, u: r.by, a: "Chấm công (lần sửa cuối)", o: name(ms) }); });
   let list = ev.filter(e => !mineOnly || e.u === S.uid).sort((a, b) => a.t < b.t ? 1 : -1);
   const qy = (S.lsq || "").toLowerCase(); if (qy) list = list.filter(e => (e.a + " " + e.o).toLowerCase().includes(qy));
