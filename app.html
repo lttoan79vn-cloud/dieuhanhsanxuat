@@ -2622,7 +2622,7 @@ function vNhap() {
   </div></div>
   ${tsBox()}
   ${(() => { const tc = canEnter() && ["quanly", "dieuhanh", "nhaplieu"].includes(role()) ? teamCard(dis) : ""; return tc ? `<div class="card" id="nh-team" style="margin-bottom:14px">${tc}</div>` : ""; })()}
-  <div id="nh-form">${N.ms ? nhapBody(dis) : `<div class="card empty"><b>Chọn ngày và công nhân để bắt đầu</b>${unit() === "PE" ? "Xưởng PE: chấm công và nhập sản lượng nhập kho trong ngày ngay ở bảng phía trên; chọn tên công nhân để khai đơn nghỉ hoặc phát sinh khác." : "Lái xe: nhập chuyến, ảnh phiếu cân. Rửa xe, cơ khí: chấm công, công việc. Ai cũng có mục phát sinh khác."}<div style="margin-top:12px"><button class="btn sm" data-help>Xem hướng dẫn nhập liệu</button></div></div>`}</div>`;
+  <div id="nh-form">${N.ms ? nhapBody(dis) : `<div class="card empty"><b>Chọn ngày và công nhân để bắt đầu</b>${unit() === "PE" ? "Xưởng PE: chấm công và nhập sản lượng nhập kho trong ngày ngay ở bảng phía trên; chọn tên công nhân để khai đơn nghỉ hoặc phát sinh khác." : "Lái xe: nhập chuyến, ảnh phiếu cân. Rửa xe, cơ khí: chấm công, công việc. Ai cũng có mục phát sinh khác."}<div style="margin-top:12px"><button class="btn sm" data-help>Xem hướng dẫn nhập liệu</button></div></div>`}</div>${kyLegend().replace('class="ky-leg"', 'class="ky-leg" style="margin-top:14px"')}`;
 }
 /* Chấm công nhanh theo danh sách cho tổ Rửa xe (2 nhóm NM Cuaparis / NM Bố Lá – Ly Tâm) và tổ Cơ khí (công sửa chữa / công hỗ trợ nhà máy) */
 const TEAM_TO = ["RX", "CK", "PE"], TEAM_NG = [["P", "Phép"], ["Ô", "Ốm"], ["R", "Việc riêng"], ["K", "Không lương"], ["L", "Lễ"]];
@@ -2677,7 +2677,7 @@ function teamCard(dis) {
   }).join("");
   if (!out) return "";
   return `<div style="font-weight:600">${unit() === "PE" ? "Chấm công & sản lượng Xưởng PE" : "Chấm công tổ Rửa xe – Cơ khí theo danh sách"} · ngày ${dmy(N.date)}</div>
-  ${kyLegend()}<p class="hint" style="margin:6px 0 0">Bấm chọn cho từng người (rê chuột / giữ lâu vào nút để xem giải nghĩa). Bấm tên tổ, tên nhóm để thu gọn / mở.${unit() === "PE" ? " Nhập sản lượng nhập kho trong ngày ngay trong mục Xưởng PE." : ""} Nghỉ nhiều ngày: chọn tên công nhân bên trên để khai đơn nghỉ.</p>${out}`;
+  <p class="hint" style="margin:6px 0 0">Bấm chọn cho từng người (rê chuột / giữ lâu vào nút để xem giải nghĩa; bảng ký hiệu ở cuối trang). Bấm tên tổ, tên nhóm để thu gọn / mở.${unit() === "PE" ? " Nhập sản lượng nhập kho trong ngày ngay trong mục Xưởng PE." : ""} Nghỉ nhiều ngày: chọn tên công nhân bên trên để khai đơn nghỉ.</p>${out}`;
 }
 function bindTeam() {
   const box = $("#nh-team"); if (!box) return; const N = S.nh, day = +N.date.slice(8, 10);
