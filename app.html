@@ -249,6 +249,9 @@ html.phr-host .nav a[aria-current="page"]{background:#ccfbf1;color:#0f766e;font-
   .modstrip a[aria-current="page"]{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
   .modstrip a .badge{font-size:10px;padding:0 5px}
 }
+.ky-leg{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0 0;padding:8px 10px;border:1px dashed var(--line,#d6dbd3);border-radius:10px;font-size:13px}
+.ky-leg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ky-leg i{font-style:normal;font-weight:700;min-width:26px;height:24px;padding:0 6px;border-radius:7px;border:1px solid var(--line,#d6dbd3);display:inline-grid;place-items:center;background:#fff}
 </style>
 <div id="root"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -2623,13 +2626,25 @@ function vNhap() {
 }
 /* Chấm công nhanh theo danh sách cho tổ Rửa xe (2 nhóm NM Cuaparis / NM Bố Lá – Ly Tâm) và tổ Cơ khí (công sửa chữa / công hỗ trợ nhà máy) */
 const TEAM_TO = ["RX", "CK", "PE"], TEAM_NG = [["P", "Phép"], ["Ô", "Ốm"], ["R", "Việc riêng"], ["K", "Không lương"], ["L", "Lễ"]];
+/* V22.467: giải nghĩa ký hiệu chấm công (dùng cho chú thích dưới bảng, gợi ý khi rê chuột và Hướng dẫn) */
+const KY_HIEU = [
+  ["Đi làm", "1 công – đi làm cả ngày", "x"],
+  ["½ công", "0,5 công – làm nửa ngày", "n"],
+  ["P", "Nghỉ phép năm – hưởng lương theo hệ số", "P"],
+  ["Ô", "Nghỉ ốm – BHXH chi trả, không tính lương tại đơn vị", "Ô"],
+  ["R", "Nghỉ việc riêng có lương (hiếu, hỷ) – hưởng lương theo hệ số", "R"],
+  ["K", "Nghỉ không lương", "K"],
+  ["L", "Nghỉ lễ, tết – hưởng lương ngày lễ", "L"],
+  ["✕", "Xóa – bỏ chấm công của ngày (trở về chưa chấm)", ""]];
+const kyTip = k => { const r = KY_HIEU.find(x => x[2] === k); return r ? r[1] : ""; };
+const kyLegend = () => `<div class="ky-leg"><b>Ký hiệu:</b>${KY_HIEU.map(([t, d]) => `<span><i>${t}</i>${d.split(" – ")[0]}</span>`).join("")}</div>`;
 const RX_NHOM = [["CP", "NM Cuaparis"], ["BL", "NM Bố Lá - Ly Tâm"]];
 function teamCard(dis) {
   const N = S.nh, R = getR(), day = +N.date.slice(8, 10); S.teamOpen = S.teamOpen || {};
   const lbl = v => (MARKS.find(m => m[0] === v) || [v, v])[1], RI = (R && R.rxInfo) || {};
   const stOf = x => { const p = R && R.byMs[x.ms], v = p ? (p.cc.eff[day] || "") : "", src = p ? (p.cc.src[day] || "") : "", lv = src && src !== "cc" && src !== "auto" ? S.nghi.find(n => n._id === src) : null, pend = S.nghi.find(n => n.ms === x.ms && n.st === "cho" && n.tu <= N.date && n.den >= N.date), ht = S.ps.filter(o => o.ms === x.ms && o.code === "CK_HT" && o.ngay === N.date && o.st !== "huy"); return { x, p, v, src, lv, pend, ht }; };
   const cnt = (st, k) => st.filter(o => k(o.v)).length, sum_ = st => `đi làm ${cnt(st, v => v === "x" || v === "X")} · ½ công ${cnt(st, v => v === "n")} · nghỉ ${cnt(st, v => v && !["x", "X", "n"].includes(v))} · chưa chấm ${cnt(st, v => !v)}`;
-  const btn = (o, k, t, cls) => `<button type="button" class="btn sm${cls || ""}" data-tmk="${h(o.x.ms)}|${h(k)}" ${dis || (o.lv ? "disabled" : "")}>${t}</button>`;
+  const btn = (o, k, t, cls) => `<button type="button" class="btn sm${cls || ""}" data-tmk="${h(o.x.ms)}|${h(k)}" title="${h((k ? k + " = " : "") + (kyTip(k) || (k ? "" : "Xóa chấm công của ngày")))}" ${dis || (o.lv ? "disabled" : "")}>${t}</button>`;
   const stCell = o => `${o.v ? `<span class="chip ${o.v === "x" || o.v === "X" ? "ok" : o.v === "n" ? "cho" : "mute"}">${h(lbl(o.v))}</span>` : `<span class="hint">chưa chấm</span>`}${o.lv ? `<div class="hint">theo đơn nghỉ ${h(ngName(o.lv.loai))}</div>` : o.src === "auto" ? `<div class="hint">tự chấm theo công việc</div>` : ""}${o.pend ? `<div class="hint">đơn nghỉ chờ xác nhận</div>` : ""}`;
   const ngBtns = o => TEAM_NG.map(([k, t]) => btn(o, k, k, o.v === k ? " pri" : "")).join("") + btn(o, "", "✕", " ghost");
   const rowRX = o => `<tr><td style="min-width:190px">${h(o.x.ten)} <span class="hint mono">${h(o.x.ms)}</span></td><td style="min-width:120px">${stCell(o)}</td><td style="min-width:150px"><select data-tmn="${h(o.x.ms)}" ${dis} style="min-width:150px"><option value="">— chưa phân nhóm —</option>${RX_NHOM.map(([k, t]) => `<option value="${t}" ${rxNhom(o.x.nhom) === k ? "selected" : ""}>${t}</option>`).join("")}</select></td><td><div class="row" style="gap:4px;flex-wrap:nowrap">${btn(o, "x", "Đi làm", o.v === "x" ? " pri" : "")}${btn(o, "n", "½ công", o.v === "n" ? " pri" : "")}${ngBtns(o)}</div></td></tr>`;
@@ -2662,7 +2677,7 @@ function teamCard(dis) {
   }).join("");
   if (!out) return "";
   return `<div style="font-weight:600">${unit() === "PE" ? "Chấm công & sản lượng Xưởng PE" : "Chấm công tổ Rửa xe – Cơ khí theo danh sách"} · ngày ${dmy(N.date)}</div>
-  <p class="hint" style="margin:6px 0 0">Bấm chọn cho từng người: Đi làm / Sửa chữa, Hỗ trợ NM, ½ công, P = phép, Ô = ốm, R = việc riêng, K = không lương, L = lễ, ✕ = xóa. Bấm tên tổ, tên nhóm để thu gọn / mở.${unit() === "PE" ? " Nhập sản lượng nhập kho trong ngày ngay trong mục Xưởng PE." : ""} Nghỉ nhiều ngày: chọn tên công nhân bên trên để khai đơn nghỉ.</p>${out}`;
+  ${kyLegend()}<p class="hint" style="margin:6px 0 0">Bấm chọn cho từng người (rê chuột / giữ lâu vào nút để xem giải nghĩa). Bấm tên tổ, tên nhóm để thu gọn / mở.${unit() === "PE" ? " Nhập sản lượng nhập kho trong ngày ngay trong mục Xưởng PE." : ""} Nghỉ nhiều ngày: chọn tên công nhân bên trên để khai đơn nghỉ.</p>${out}`;
 }
 function bindTeam() {
   const box = $("#nh-team"); if (!box) return; const N = S.nh, day = +N.date.slice(8, 10);
@@ -3084,6 +3099,7 @@ function editModal(k, o) {
 
 /* ================= HƯỚNG DẪN NHẬP LIỆU ================= */
 const HELP = [
+  ["Ký hiệu chấm công", KY_HIEU.map(([t, d]) => `<b>${t}</b> = ${d}.`).concat(["Tổ Cơ khí: <b>Sửa chữa</b> = đi làm sửa chữa tại tổ (1 công); <b>Hỗ trợ NM</b> = đi làm hỗ trợ bảo dưỡng – sửa chữa tại nhà máy (1 công thời gian).", "Ô gạch chéo trên lịch = ngày được tự chấm theo đơn nghỉ đã khai; nghỉ nhiều ngày nên khai đơn nghỉ thay vì chấm từng ngày."])],
   ["Bắt đầu: chọn ngày và công nhân", [
     "Chọn <b>Tính lương</b> (tháng) ở góc trên. Ngày nhập phải thuộc tháng đang chọn; dùng nút ‹ › để lùi/tiến từng ngày.",
     "Chọn <b>Công nhân</b> trong danh sách (xếp theo tổ, có MSNV và xe). Thẻ thông tin hiện công tháng, tấn mủ, số chuyến và lương tạm tính.",
@@ -3142,7 +3158,7 @@ function helpModal() {
   openModal(`<div class="mh"><b>Hướng dẫn nhập liệu</b><button class="btn sm" data-close>Đóng</button></div><div class="mb">
   <p class="hint" style="margin-top:0">Quy trình: chọn ngày → chọn công nhân → chọn trạng thái ngày → nhập các mục hiện ra → kiểm tra cột "Đã nhập".</p>
   ${HELP.map(([t, items], i) => `<details class="help" ${i < 2 ? "open" : ""}><summary><span class="hn">${i + 1}</span>${t}</summary><ul>${items.map(x => `<li>${x}</li>`).join("")}</ul></details>`).join("")}
-  <p class="hint">Ký hiệu chấm công: x đi làm · n nửa công · L lễ · P phép · R việc riêng · Ô ốm · K không lương. Ô gạch chéo = tự chấm theo đơn nghỉ.</p></div>`, "narrow");
+  <p class="hint">Trên lịch tháng: x = đi làm, n = nửa công; ô gạch chéo = tự chấm theo đơn nghỉ.</p></div>`, "narrow");
 }
 
 /* ================= TẢI FILE KHỐI LƯỢNG ================= */
@@ -3327,7 +3343,7 @@ function personDetail(p) {
   return `<div class="kpis"><div class="kpi"><span>Ngày công</span><b>${p.cong}</b></div>${p.to === "LX" ? `<div class="kpi"><span>Tấn mủ nước</span><b>${tan(p.kgCP + p.kgKhac)}</b><i>${p.chuyen} chuyến đã xác nhận</i></div>` : ""}<div class="kpi"><span>Tổng lương tạm tính</span><b>${nm(p.tong)}</b></div><div class="kpi"><span>Thực lĩnh tạm tính</span><b>${nm(p.thucLinh)}</b><i>chỉ tính mục đã xác nhận</i></div></div>
   <div class="split"><div class="grid">
    ${p.to === "LX" ? `<div class="card"><h2>Tấn mủ nước theo ngày</h2><div class="bars">${byDay.map(v => `<div class="${v ? "" : "z"}" style="height:${(v / mx * 100).toFixed(1)}%" title="${tan(v)} tấn"></div>`).join("")}</div><div class="bars-x">${byDay.map((_, i) => `<span>${(i + 1) % 5 === 0 || i === 0 ? i + 1 : ""}</span>`).join("")}</div></div>` : ""}
-   <div class="card"><h2>Chấm công</h2><div class="cal">${cal}</div></div>
+   <div class="card"><h2>Chấm công</h2><div class="cal">${cal}</div>${kyLegend()}</div>
    <div class="card"><h2>Lương tạm tính</h2><table class="t"><tbody>${lines.map(l => `<tr><td>${l[0]}</td><td class="r num">${nm(l[1])}</td></tr>`).join("")}<tr><td><b>Tổng lương</b></td><td class="r num"><b>${nm(p.tong)}</b></td></tr>${ded.map(l => `<tr><td>Trừ: ${l[0]}</td><td class="r num">${nm(l[1])}</td></tr>`).join("")}</tbody><tfoot><tr><td>Thực lĩnh</td><td class="r num">${nm(p.thucLinh)}</td></tr></tfoot></table>
    ${p.ntmg || p.agcCK ? `<table class="t" style="margin-top:8px"><tbody>${p.ntmg ? `<tr><td>Cộng: nhà trẻ - mẫu giáo</td><td class="r num">${nm(p.ntmg)}</td></tr>` : ""}<tr><td>Cộng: ăn giữa ca chuyển khoản</td><td class="r num">${nm(p.agcCK)}</td></tr></tbody><tfoot><tr><td>Số tiền chuyển khoản</td><td class="r num">${nm(p.ck)}</td></tr></tfoot></table>` : ""}</div>
   </div><div class="card"><h2>Chuyến xe trong kỳ <small>${my.length} chuyến</small></h2><div class="list">${my.length ? my.map(t => `<div class="ticket"><div><div><span class="pn">${h(t.phieu)}</span> · ${dmy(t.ngay)}</div><div class="meta">${h(t.nguon)} → ${h(t.nm)} · ${t.loai === "Mủ nước" ? tan(t.kg) + " tấn" : t.cong + " công"}</div></div><div class="amt">${nm(t.tien)}<div>${stChip(t.st)}</div></div>${t.photo ? `<div class="act"><img class="th" src="/_blob/${h(t.photo)}" alt="Ảnh phiếu" data-photo="${h(t.photo)}"></div>` : ""}</div>`).join("") : `<div class="empty">Chưa có chuyến.</div>`}</div></div></div>`;
