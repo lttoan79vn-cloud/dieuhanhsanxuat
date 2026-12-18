@@ -1,8 +1,8 @@
 {
- "version": "V22.507",
+ "version": "V22.508",
  "date": "2026-12-18",
  "notes": [
-  "Soạn hồ sơ – bước Văn bản căn cứ của đơn vị (và các chỗ xem tệp đính kèm, bản đã ký): file PDF / ảnh / Word đã có trên máy mở ngay, không tải lại từ máy chủ mỗi lần (trước đây mất khoảng 3 giây mỗi lần mở bước); chương trình tự kiểm tra bản mới trên máy chủ ở nền, tối đa 10 phút / lần.",
-  "⏱ Đo tốc độ: tính đủ thời gian chờ của phần xem trước (tải tệp, dựng văn bản)."
+  "Hồ sơ giá thành XDCB – Mẫu quy trình: ở bước Thông tin chung có thẻ 📋 Mẫu quy trình, bấm “Đặt hồ sơ này làm mẫu” → hồ sơ giá thành XDCB tạo mới tự có đủ các bước như hồ sơ mẫu: hình thức lựa chọn nhà thầu và số gói (VD chỉ định thầu rút gọn), dự toán theo định mức / báo giá, có hay không Biên bản kiểm tra, Văn bản căn cứ của đơn vị, Biên bản xét chọn báo giá, Thư mời thương thảo, thư mời không ghi số.",
+  "Chỉ chép cấu trúc bước – không chép số liệu, căn cứ, người ký, nội dung văn bản; hồ sơ đã có không thay đổi. Mẫu lưu trong Danh mục dùng chung (mọi máy, mọi tài khoản); có nút cập nhật mẫu và bỏ mẫu."
  ]
 }
