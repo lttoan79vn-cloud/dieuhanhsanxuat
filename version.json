@@ -1,7 +1,7 @@
 {
- "version": "V22.509",
+ "version": "V22.510",
  "date": "2026-12-18",
  "notes": [
-  "Nút 🤖 AI của ô nhập nhiều dòng (Soạn hồ sơ, Lập kế hoạch, Soạn thảo văn bản…): chuyển ra ngoài vùng nhập – nằm trên dòng tên ô, sát mép phải; thu nhỏ gọn, tự đi theo khi ô giãn ra lúc gõ hoặc khi cuộn – không còn che chữ đang nhập."
+  "Nhật ký CT: khi không ghi / đồng bộ được lên máy chủ (đồng bộ nhật ký, tải ảnh, tải tệp, lưu báo cáo), chương trình hiện thông báo kèm nguyên nhân cụ thể do máy chủ trả về và ghi lại 20 lỗi gần nhất để kiểm tra; dữ liệu vẫn giữ trên máy và tự gửi lại."
  ]
 }
