@@ -1,8 +1,9 @@
 {
- "version": "V22.504",
+ "version": "V22.505",
  "date": "2026-12-18",
  "notes": [
-  "Hồ sơ giá thành XDCB – bước Dự toán xây dựng (định mức): thêm ô Số hồ sơ dự toán và Ngày lập dự toán (cạnh Đơn vị lập dự toán).",
-  "Số, ngày dự toán tự in vào căn cứ của Tờ trình và Quyết định phê duyệt dự toán – KHLCNT (“Căn cứ hồ sơ dự toán xây dựng số … hạng mục: … do … lập ngày …”) và câu ghi chú dưới Bảng tổng hợp dự toán; để trống thì không in."
+  "Tăng tốc tải chương trình: Nhật ký công trình và Điều hành sản xuất tách thành tệp riêng, chỉ tải khi mở mục; lịch sử phiên bản rút gọn – trang chính nhẹ hơn khoảng 1/3 (6,3 MB → 4,3 MB), tệp kiểm tra cập nhật mỗi 30 phút giảm từ 300 KB còn 17 KB.",
+  "Tăng tốc đồng bộ với máy chủ (cần thêm tệp PHR_TangToc.gs vào Apps Script): hồ sơ, danh mục, kế hoạch, tệp nén gzip trước khi gửi; phản hồi lớn nhận ở dạng nén; danh mục dùng chung chỉ tải lại khi có thay đổi (trước đây tải lại toàn bộ mỗi 3 phút).",
+  "Lưu hồ sơ / tệp lớn: chờ máy chủ tới 2 phút thay vì hủy sau 30 giây rồi gửi lặp (tránh gửi trùng, xung đột phiên bản khi mạng chậm)."
  ]
 }
