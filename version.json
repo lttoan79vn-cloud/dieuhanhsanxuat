@@ -1,7 +1,8 @@
 {
- "version": "V22.510",
- "date": "2026-12-18",
+ "version": "V22.511",
+ "date": "2026-12-19",
  "notes": [
-  "Nhật ký CT: khi không ghi / đồng bộ được lên máy chủ (đồng bộ nhật ký, tải ảnh, tải tệp, lưu báo cáo), chương trình hiện thông báo kèm nguyên nhân cụ thể do máy chủ trả về và ghi lại 20 lỗi gần nhất để kiểm tra; dữ liệu vẫn giữ trên máy và tự gửi lại."
+  "Thành phần tham gia “- Ông (Bà): Họ tên ⇥ Chức vụ: …” (Biên bản kiểm tra, BB thương thảo, BB nghiệm thu, Tổ chuyên gia…): khi chức vụ dài không vừa 1 dòng, chương trình tự dời cột tên sát lề trái và đặt lại cột Chức vụ theo độ dài thực tế để mỗi dòng chức vụ nằm trọn trên 1 hàng, các cột vẫn thẳng hàng; áp dụng cả xem trước, in/PDF và Word.",
+  "Điện thoại / máy tính bảng: tỷ lệ phóng to khung xem trước lưu riêng với máy tính (trước đây chỉnh 70% trên máy tính làm điện thoại tràn trang, mất chữ bên phải); sang bước khác tự về Vừa khung."
  ]
 }
