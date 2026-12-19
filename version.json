@@ -1,9 +1,8 @@
 {
- "version": "V22.531",
+ "version": "V22.532",
  "date": "2026-12-19",
  "notes": [
-  "Quét báo giá → bảng giá chào của nhà thầu: ghép đơn giá theo đúng từng hạng mục và thứ tự dòng (không ghép nhầm công việc trùng tên ở hạng mục khác); xóa đơn giá cũ của đơn vị trước khi điền lại",
-  "Giá trị hợp đồng (BB thương thảo, tờ trình, quyết định, hợp đồng): lệch nhỏ do quy đơn giá gồm VAT → thêm dòng “Làm tròn” bằng đúng giá chào của đơn vị được chọn",
-  "Cảnh báo ở BB thương thảo và bảng phân tích giá chào khi giá trị hợp đồng lệch giá chào của đơn vị được chọn: bảng so sánh theo từng hạng mục và số dòng chưa có đơn giá"
+  "Tờ trình và Quyết định phê duyệt kết quả lựa chọn nhà thầu (hồ sơ giá thành): mục “Chi tiết giá trúng thầu” chỉ nêu bảng tóm tắt theo hạng mục (trước thuế, thuế VAT, sau thuế) giống Biên bản thương thảo; bảng khối lượng – đơn giá chi tiết chuyển thành Phụ lục cuối văn bản (Kèm theo Tờ trình / Quyết định số … ngày …)",
+  "Bảng khối lượng – đơn giá: nới rộng cột ĐVT và SL, không còn bị mất / chồng chữ, số (VD 106,893; 100m3/1km)"
  ]
 }
