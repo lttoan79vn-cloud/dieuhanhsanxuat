@@ -1,9 +1,9 @@
 {
- "version": "V22.522",
+ "version": "V22.523",
  "date": "2026-12-19",
  "notes": [
-  "Quét báo giá / đơn nhận thầu: đọc thêm 2 trang cuối để lấy tổng giá (ưu tiên số đã làm tròn) và thời gian thi công",
-  "Nhận đúng tên đơn vị khi tên công ty và Quốc hiệu nằm cùng dòng tiêu đề; nối địa chỉ bị xuống dòng; lấy người đại diện, chức vụ từ khối ký cuối văn bản",
-  "PDF có bảng khối lượng (M200, PCB40, 1x2, 8x8x19cm…) không còn bị nhận nhầm là bản scan phải OCR"
+  "Biên bản xét chọn: thêm bảng “📊 Phân tích giá chào” – xếp hạng giá từ thấp đến cao, chênh lệch so với giá thấp nhất (đồng, %), so với giá gói thầu, cảnh báo (thiếu giá, vượt giá gói, ngày báo giá trước thư mời, trùng đơn vị, chưa lưu file) và dòng đề xuất đơn vị chọn",
+  "Mặc định đề xuất đơn vị giá chào thấp nhất (hồ sơ giá thành tự đặt làm nhà thầu của gói); chọn tay đơn vị khác thì có cảnh báo và nút “Chọn đơn vị giá thấp nhất”",
+  "Quét báo giá đọc thêm giá theo từng hạng mục (HẠNG MỤC / Tổng cộng / Làm tròn) và % VAT; bảng so sánh trong biên bản chia theo hạng mục khi các báo giá cùng cấu trúc"
  ]
 }
