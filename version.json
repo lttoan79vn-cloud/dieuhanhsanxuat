@@ -1,7 +1,9 @@
 {
- "version": "V22.530",
+ "version": "V22.531",
  "date": "2026-12-19",
  "notes": [
-  "Thư mời thương thảo: thêm dòng “Trân trọng./.” khóa văn bản sau dòng Địa điểm"
+  "Quét báo giá → bảng giá chào của nhà thầu: ghép đơn giá theo đúng từng hạng mục và thứ tự dòng (không ghép nhầm công việc trùng tên ở hạng mục khác); xóa đơn giá cũ của đơn vị trước khi điền lại",
+  "Giá trị hợp đồng (BB thương thảo, tờ trình, quyết định, hợp đồng): lệch nhỏ do quy đơn giá gồm VAT → thêm dòng “Làm tròn” bằng đúng giá chào của đơn vị được chọn",
+  "Cảnh báo ở BB thương thảo và bảng phân tích giá chào khi giá trị hợp đồng lệch giá chào của đơn vị được chọn: bảng so sánh theo từng hạng mục và số dòng chưa có đơn giá"
  ]
 }
