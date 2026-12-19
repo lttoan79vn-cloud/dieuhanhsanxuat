@@ -1,9 +1,7 @@
 {
- "version": "V22.525",
+ "version": "V22.526",
  "date": "2026-12-19",
  "notes": [
-  "Quét báo giá ở Biên bản xét chọn (hồ sơ giá thành): lọc từng dòng công việc (khối lượng, đơn giá, thành tiền) và điền đơn giá vào “Giá chào của nhà thầu” – ghép theo tên công tác và khối lượng; đơn giá đã gồm VAT tự quy về giá chưa VAT",
-  "Giá chào của đơn vị ưu tiên tổng giá trong file báo giá (không bị thay bằng giá tính lại từ bảng đơn giá); giá hợp đồng, thương thảo, kết quả lấy theo đơn giá đã điền",
-  "Bảng “Thông tin quét từ … file báo giá”: mở rộng cột Giá chào gồm VAT để xem đủ số"
+  "Biên bản xét chọn (hồ sơ giá thành): nút “+ Thêm báo giá” hoạt động – thêm ô báo giá mới (dùng ô Đơn vị báo giá còn trống hoặc thêm mới), giữ lại để nhập tay hoặc tải file"
  ]
 }
