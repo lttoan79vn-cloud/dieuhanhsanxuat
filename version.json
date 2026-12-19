@@ -1,8 +1,7 @@
 {
- "version": "V22.529",
+ "version": "V22.530",
  "date": "2026-12-19",
  "notes": [
-  "Biên bản thương thảo, hoàn thiện hợp đồng (hồ sơ giá thành): mục 1. Nội dung hợp đồng chỉ nêu tóm tắt giá trị từng hạng mục (giá trị trước thuế, thuế VAT, giá trị sau thuế, tổng cộng, bằng chữ); bảng khối lượng – đơn giá chi tiết chuyển sang Phụ lục cuối biên bản (trang mới)",
-  "Có ô chọn “Đặt bảng khối lượng – đơn giá chi tiết ngay trong nội dung biên bản” để dùng lại cách cũ"
+  "Thư mời thương thảo: thêm dòng “Trân trọng./.” khóa văn bản sau dòng Địa điểm"
  ]
 }
