@@ -1,7 +1,9 @@
 {
- "version": "V22.519",
+ "version": "V22.520",
  "date": "2026-12-19",
  "notes": [
-  "Nhật ký CT – Hồ sơ CT: ô Số hiệu hợp đồng và Ngày hợp đồng chỉ khóa (lấy tự động) khi hồ sơ PHR liên kết đã có số / ngày hợp đồng; hồ sơ PHR chưa có thì cho nhập tay (trước đây khóa cả ô trống → không nhập được). Khi hồ sơ PHR có số hợp đồng sẽ tự cập nhật theo."
+  "Hồ sơ giá thành – Biên bản xét chọn: sửa lỗi “Không lưu được file: Cannot set properties of undefined (setting 'file')” khi tải file báo giá lúc mục Đơn vị báo giá còn trống (ô Báo giá 1 chỉ là ô hiển thị) – nay tự tạo báo giá và lưu file.",
+  "Báo giá ở Biên bản xét chọn đồng bộ 2 chiều với “Đơn vị báo giá” của hồ sơ giá thành: tải file / sửa tay tên, địa chỉ, MST, số – ngày báo giá, giá chào ngay tại biên bản → ghi về Đơn vị báo giá (dùng chung cho Dự toán theo báo giá, Thư mời, Hợp đồng…), không còn bị dựng lại đè mất; ô Đơn vị báo giá còn trống được dùng trước.",
+  "Sửa lỗi 3 ô Đơn vị báo giá dùng chung 1 bản ghi (sửa 1 đơn vị đổi cả 3) khi danh sách được bù lại."
  ]
 }
