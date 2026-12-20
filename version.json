@@ -1,8 +1,8 @@
 {
- "version": "V22.543",
+ "version": "V22.544",
  "date": "2026-12-20",
  "notes": [
-  "Menu Báo cáo: thêm “🤖 Báo cáo AI” – báo cáo thông minh theo yêu cầu người dùng: nhập yêu cầu (hoặc chọn mẫu gợi ý), chọn hình thức (báo cáo hành chính NĐ 30, tóm tắt, bảng số liệu, phân tích – đề xuất); AI soạn từ số liệu thật của chương trình theo kỳ / nhóm hồ sơ / thành viên đang chọn (hồ sơ, tiến độ, văn bản ban hành, giá trị dự toán – hợp đồng, nhật ký công trình, kế hoạch, cán bộ)",
-  "Kết quả sửa trực tiếp được, chép, xuất Word, in / PDF; lưu 10 báo cáo gần nhất để mở lại"
+  "Lập kế hoạch › Theo dõi hợp đồng: danh mục hợp đồng / gói thầu đang thực hiện lấy từ bảng phân công, bổ sung số hợp đồng, ngày ký và thời gian thực hiện theo hợp đồng của hồ sơ liên kết; cột “Hoàn thành theo HĐ” = ngày ký + thời gian thực hiện ghi trong hợp đồng (không có thì theo bước “Thực hiện hợp đồng” của bảng phân công)",
+  "Nút ⬇ Excel và 🖨 In danh mục (A4 ngang, có tiêu đề Công ty – Quốc hiệu, tổng giá trị hợp đồng) theo bộ lọc đang xem: đang thực hiện, quá hạn, sắp hết hạn, đã hoàn thành, tất cả"
  ]
 }
