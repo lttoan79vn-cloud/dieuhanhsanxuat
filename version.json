@@ -1,9 +1,8 @@
 {
- "version": "V22.542",
+ "version": "V22.543",
  "date": "2026-12-20",
  "notes": [
-  "Nhật ký CT – Kho ảnh minh chứng: tải và hiện TỪNG ẢNH ngay khi có (không chờ tải hết mới hiện), sắp xếp và tải theo thứ tự MỚI → CŨ; ảnh đang thấy trên màn hình được ưu tiên tải trước; 4 ảnh tải song song",
-  "Kho ảnh hiện theo trang 48 ảnh, cuộn xuống tới đâu hiện thêm tới đó; ô chờ hiện khung mờ, ảnh tải xong hiện mờ dần; xem lớn / tải về ảnh chưa tải thì tự tải ngay",
-  "Tải nền ảnh từ máy chủ về máy cũng theo thứ tự mới → cũ"
+  "Menu Báo cáo: thêm “🤖 Báo cáo AI” – báo cáo thông minh theo yêu cầu người dùng: nhập yêu cầu (hoặc chọn mẫu gợi ý), chọn hình thức (báo cáo hành chính NĐ 30, tóm tắt, bảng số liệu, phân tích – đề xuất); AI soạn từ số liệu thật của chương trình theo kỳ / nhóm hồ sơ / thành viên đang chọn (hồ sơ, tiến độ, văn bản ban hành, giá trị dự toán – hợp đồng, nhật ký công trình, kế hoạch, cán bộ)",
+  "Kết quả sửa trực tiếp được, chép, xuất Word, in / PDF; lưu 10 báo cáo gần nhất để mở lại"
  ]
 }
