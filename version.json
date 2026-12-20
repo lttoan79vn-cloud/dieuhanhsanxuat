@@ -1,9 +1,9 @@
 {
- "version": "V22.540",
+ "version": "V22.541",
  "date": "2026-12-20",
  "notes": [
-  "Biên bản xét chọn – tải báo giá: đọc đủ mọi trang file báo giá (trước đây chỉ đọc 4 trang đầu + 2 trang cuối nên báo giá dài bị mất các hạng mục ở giữa)",
-  "Lọc hạng mục / dòng công việc mở rộng: STT dạng 1, 1.1, a), -, không STT; số 1.234.567 / 1,234,567 / 1234567; khối lượng 1,5 / 1.5; tên công việc xuống nhiều dòng; số nằm ở dòng riêng; hạng mục dạng “HẠNG MỤC …” hoặc “I. PHẦN …”; hạng mục thiếu dòng Tổng cộng thì cộng từ các dòng công việc",
-  "Nút “Chuẩn lại đơn giá theo các file báo giá đã lưu” đọc lại file gốc đủ trang"
+  "Quét báo giá – giá theo hạng mục: nhận đúng dòng tổng của hạng mục dạng “Tổng cộng: …”, “Cộng hạng mục”, “Tổng giá trị”… (trước đây dòng “Tổng cộng: …” làm kết thúc hạng mục nên giá hạng mục bị lấy từ các dòng đọc được → thấp hơn đơn nhận thầu)",
+  "Đối chiếu tổng từng hạng mục với cộng các dòng công việc (có / chưa VAT); loại tổng toàn báo giá bị nhận nhầm vào hạng mục cuối",
+  "Giá chào của đơn vị giữ đúng tổng ghi trong file báo giá (không bị thay bằng tổng các hạng mục); chỉ lấy theo hạng mục khi người dùng sửa hạng mục; cảnh báo đỏ khi tổng các hạng mục khác giá chào"
  ]
 }
