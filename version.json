@@ -1,7 +1,7 @@
 {
- "version": "V22.547",
+ "version": "V22.548",
  "date": "2026-12-20",
  "notes": [
-  "Báo cáo kết quả và tiến độ: mục “V. Tiến độ thực hiện các nội dung công việc” trình bày dạng bảng – STT, nội dung công việc (chủ trì), tình trạng, đã thực hiện (số bước, %), bước hoàn thành gần nhất, bước tiếp theo (kế hoạch), cảnh báo; áp dụng cả xem trước, xuất Word, in"
+  "Lập kế hoạch – các ô tổng hợp (Tổng số, Đang thực hiện, Quá hạn, Đến hạn ≤ 7 ngày, Hoàn thành, Đã hủy, Chưa có mốc, Chưa đến, Chưa giao): nút 📋 ở góc mỗi ô lập DANH MỤC gói thầu / công việc của ô đó – STT, tên gói, chủ trì, giá trị, tình trạng, bước đang thực hiện (hoặc lý do hủy), hạn bước, % hoàn thành, tổng giá trị; xuất Excel, in A4 ngang (tiêu đề Công ty – Quốc hiệu)"
  ]
 }
