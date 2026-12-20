@@ -1,8 +1,8 @@
 {
- "version": "V22.544",
+ "version": "V22.545",
  "date": "2026-12-20",
  "notes": [
-  "Lập kế hoạch › Theo dõi hợp đồng: danh mục hợp đồng / gói thầu đang thực hiện lấy từ bảng phân công, bổ sung số hợp đồng, ngày ký và thời gian thực hiện theo hợp đồng của hồ sơ liên kết; cột “Hoàn thành theo HĐ” = ngày ký + thời gian thực hiện ghi trong hợp đồng (không có thì theo bước “Thực hiện hợp đồng” của bảng phân công)",
-  "Nút ⬇ Excel và 🖨 In danh mục (A4 ngang, có tiêu đề Công ty – Quốc hiệu, tổng giá trị hợp đồng) theo bộ lọc đang xem: đang thực hiện, quá hạn, sắp hết hạn, đã hoàn thành, tất cả"
+  "Lập kế hoạch – bảng các bước của gói: Ngày hoàn thành TT lấy theo ngày văn bản kết quả của bước (nhập ngày VB → tự điền ngày hoàn thành, ô hoàn thành khóa và ghi “= ngày văn bản”; xóa ngày VB để nhập tay)",
+  "Thêm đường kẻ mờ ngăn cách giữa các bước / hạng mục trong bảng"
  ]
 }
