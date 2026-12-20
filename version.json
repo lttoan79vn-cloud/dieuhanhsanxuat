@@ -1,9 +1,9 @@
 {
- "version": "V22.541",
+ "version": "V22.542",
  "date": "2026-12-20",
  "notes": [
-  "Quét báo giá – giá theo hạng mục: nhận đúng dòng tổng của hạng mục dạng “Tổng cộng: …”, “Cộng hạng mục”, “Tổng giá trị”… (trước đây dòng “Tổng cộng: …” làm kết thúc hạng mục nên giá hạng mục bị lấy từ các dòng đọc được → thấp hơn đơn nhận thầu)",
-  "Đối chiếu tổng từng hạng mục với cộng các dòng công việc (có / chưa VAT); loại tổng toàn báo giá bị nhận nhầm vào hạng mục cuối",
-  "Giá chào của đơn vị giữ đúng tổng ghi trong file báo giá (không bị thay bằng tổng các hạng mục); chỉ lấy theo hạng mục khi người dùng sửa hạng mục; cảnh báo đỏ khi tổng các hạng mục khác giá chào"
+  "Nhật ký CT – Kho ảnh minh chứng: tải và hiện TỪNG ẢNH ngay khi có (không chờ tải hết mới hiện), sắp xếp và tải theo thứ tự MỚI → CŨ; ảnh đang thấy trên màn hình được ưu tiên tải trước; 4 ảnh tải song song",
+  "Kho ảnh hiện theo trang 48 ảnh, cuộn xuống tới đâu hiện thêm tới đó; ô chờ hiện khung mờ, ảnh tải xong hiện mờ dần; xem lớn / tải về ảnh chưa tải thì tự tải ngay",
+  "Tải nền ảnh từ máy chủ về máy cũng theo thứ tự mới → cũ"
  ]
 }
