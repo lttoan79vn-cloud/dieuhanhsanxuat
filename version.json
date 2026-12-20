@@ -1,8 +1,8 @@
 {
- "version": "V22.545",
+ "version": "V22.546",
  "date": "2026-12-20",
  "notes": [
-  "Lập kế hoạch – bảng các bước của gói: Ngày hoàn thành TT lấy theo ngày văn bản kết quả của bước (nhập ngày VB → tự điền ngày hoàn thành, ô hoàn thành khóa và ghi “= ngày văn bản”; xóa ngày VB để nhập tay)",
-  "Thêm đường kẻ mờ ngăn cách giữa các bước / hạng mục trong bảng"
+  "Lập kế hoạch: nút “🛟 Khôi phục dữ liệu” – lấy lại dữ liệu kế hoạch bị mất từ bản sao lưu trên máy hoặc từ tệp cau_hinh.json cũ (Google Drive › Quản lý phiên bản); xem trước từng gói / từng ô sẽ khôi phục; chỉ điền các ô đang trống (ngày hoàn thành, số / ngày văn bản, giá trị kết quả, giá trị theo hạng mục, liên kết hồ sơ, nhà thầu…), không ghi đè dữ liệu hiện có; gói đã bị xóa có thể lấy lại cả gói",
+  "Tự sao lưu dữ liệu kế hoạch trên máy mỗi ngày (giữ 20 bản gần nhất) để khôi phục khi cần"
  ]
 }
