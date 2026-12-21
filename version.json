@@ -1,7 +1,7 @@
 {
- "version": "V22.550",
+ "version": "V22.551",
  "date": "2026-12-21",
  "notes": [
-  "Lập kế hoạch – bảng các bước của gói: thu gọn cột (ngày, số ngày, kết quả – số/ngày VB, nút thao tác xếp 2 hàng), lưới giá trị theo hạng mục co giãn theo màn hình – hiển thị trọn trong màn hình, không phải cuộn ngang"
+  "Lập kế hoạch – “Giá trị dự toán duyệt theo hạng mục” (gói ghép nhiều hạng mục): ô trống tự lấy theo giá trị kế hoạch gốc (KH) của từng hạng mục, hiện chữ nghiêng xanh; tự cập nhật khi KH gốc thay đổi; nhập số khác thì giữ số đã nhập; tổng giá trị dự toán của bước tính lại theo"
  ]
 }
