@@ -1,7 +1,8 @@
 {
- "version": "V22.551",
+ "version": "V22.552",
  "date": "2026-12-21",
  "notes": [
-  "Lập kế hoạch – “Giá trị dự toán duyệt theo hạng mục” (gói ghép nhiều hạng mục): ô trống tự lấy theo giá trị kế hoạch gốc (KH) của từng hạng mục, hiện chữ nghiêng xanh; tự cập nhật khi KH gốc thay đổi; nhập số khác thì giữ số đã nhập; tổng giá trị dự toán của bước tính lại theo"
+  "Lập kế hoạch: nhập liệu tập trung ở tab Bảng phân công – thêm ô Nhà thầu ở bước Ký hợp đồng (tự gợi ý tên từ hồ sơ PHR liên kết); các tab Theo dõi hợp đồng, Kết quả thực hiện chỉ hiển thị và tự đồng bộ theo Bảng phân công",
+  "Ô chưa có dữ liệu ở Theo dõi hợp đồng / Kết quả thực hiện hiện liên kết “✎ nhập ở Bảng phân công / ✎ bước N” – bấm vào mở đúng gói trong Bảng phân công để nhập (hạng mục chưa giao / phát sinh ngoài kế hoạch vẫn nhập tại chỗ)"
  ]
 }
