@@ -1,8 +1,7 @@
 {
- "version": "V22.552",
+ "version": "V22.553",
  "date": "2026-12-21",
  "notes": [
-  "Lập kế hoạch: nhập liệu tập trung ở tab Bảng phân công – thêm ô Nhà thầu ở bước Ký hợp đồng (tự gợi ý tên từ hồ sơ PHR liên kết); các tab Theo dõi hợp đồng, Kết quả thực hiện chỉ hiển thị và tự đồng bộ theo Bảng phân công",
-  "Ô chưa có dữ liệu ở Theo dõi hợp đồng / Kết quả thực hiện hiện liên kết “✎ nhập ở Bảng phân công / ✎ bước N” – bấm vào mở đúng gói trong Bảng phân công để nhập (hạng mục chưa giao / phát sinh ngoài kế hoạch vẫn nhập tại chỗ)"
+  "Ô nhập ngày (mọi màn hình, cả Nhật ký CT): gõ trực tiếp ngày tháng năm không còn bị lưu năm sai (VD 27/07/0002) – khi năm chưa gõ đủ 4 chữ số chương trình chờ, không lưu và không mất con trỏ; rời ô mà năm chỉ có 2 chữ số tự hiểu là 20xx (26 → 2026); năm vô lý được tô đỏ nhắc nhập lại"
  ]
 }
