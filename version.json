@@ -1,7 +1,8 @@
 {
- "version": "V22.553",
- "date": "2026-12-21",
+ "version": "V22.554",
+ "date": "2026-12-24",
  "notes": [
-  "Ô nhập ngày (mọi màn hình, cả Nhật ký CT): gõ trực tiếp ngày tháng năm không còn bị lưu năm sai (VD 27/07/0002) – khi năm chưa gõ đủ 4 chữ số chương trình chờ, không lưu và không mất con trỏ; rời ô mà năm chỉ có 2 chữ số tự hiểu là 20xx (26 → 2026); năm vô lý được tô đỏ nhắc nhập lại"
+  "Sổ công tác: 🎤 Giọng nói – nhận dạng trực tiếp tiếng Việt ghi thẳng vào đề mục (Nội dung / Ý kiến theo người phát biểu / Kết luận / Việc cần làm), tự nối lại khi bị ngắt, lệnh nói xuống dòng, dấu chấm, dấu phẩy, dấu hỏi",
+  "Ghi âm cuộc họp (lưu trên máy) → AI chép lời và tách thành các đề mục biên bản; tải file ghi âm"
  ]
 }
