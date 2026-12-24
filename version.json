@@ -1,8 +1,7 @@
 {
- "version": "V22.554",
+ "version": "V22.555",
  "date": "2026-12-24",
  "notes": [
-  "Sổ công tác: 🎤 Giọng nói – nhận dạng trực tiếp tiếng Việt ghi thẳng vào đề mục (Nội dung / Ý kiến theo người phát biểu / Kết luận / Việc cần làm), tự nối lại khi bị ngắt, lệnh nói xuống dòng, dấu chấm, dấu phẩy, dấu hỏi",
-  "Ghi âm cuộc họp (lưu trên máy) → AI chép lời và tách thành các đề mục biên bản; tải file ghi âm"
+  "Điện thoại: khi bàn phím bật thì tạm ẩn thanh menu dưới (không còn nổi lên giữa màn hình), tắt bàn phím thì menu hiện lại cố định ở đáy"
  ]
 }
