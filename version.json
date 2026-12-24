@@ -1,7 +1,7 @@
 {
- "version": "V22.555",
+ "version": "V22.556",
  "date": "2026-12-24",
  "notes": [
-  "Điện thoại: khi bàn phím bật thì tạm ẩn thanh menu dưới (không còn nổi lên giữa màn hình), tắt bàn phím thì menu hiện lại cố định ở đáy"
+  "Sổ công tác: 📋 Danh mục các cuộc họp, nhật ký, ghi chú đã ghi – theo tháng, mới nhất trước; lọc theo loại, tháng, từ khóa, “Còn việc chưa xong”; bấm dòng để mở; xuất Excel / In"
  ]
 }
