@@ -1,7 +1,8 @@
 {
- "version": "V22.556",
+ "version": "V22.557",
  "date": "2026-12-24",
  "notes": [
-  "Sổ công tác: 📋 Danh mục các cuộc họp, nhật ký, ghi chú đã ghi – theo tháng, mới nhất trước; lọc theo loại, tháng, từ khóa, “Còn việc chưa xong”; bấm dòng để mở; xuất Excel / In"
+  "Sổ công tác: bố trí gọn trên điện thoại – 4 thẻ Sổ / Danh mục / Ghi chú / Tìm, 1 hàng nút tạo mới (+ Họp, + Nhật ký, + Ghi chú, ⇅), thanh công cụ 1 hàng vuốt ngang",
+  "Đổi tên chức năng thành 🎤 Giọng nói thành văn bản, đặt lên đầu thanh công cụ"
  ]
 }
