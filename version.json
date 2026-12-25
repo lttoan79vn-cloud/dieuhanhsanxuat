@@ -1,8 +1,9 @@
 {
- "version": "V22.557",
- "date": "2026-12-24",
+ "version": "V22.558",
+ "date": "2026-12-26",
  "notes": [
-  "Sổ công tác: bố trí gọn trên điện thoại – 4 thẻ Sổ / Danh mục / Ghi chú / Tìm, 1 hàng nút tạo mới (+ Họp, + Nhật ký, + Ghi chú, ⇅), thanh công cụ 1 hàng vuốt ngang",
-  "Đổi tên chức năng thành 🎤 Giọng nói thành văn bản, đặt lên đầu thanh công cụ"
+  "Nút / vuốt Quay lại trên điện thoại: đóng cửa sổ đang mở (hộp thoại, phân quyền, kết quả đọc file…); không có cửa sổ thì về thẻ xem trước đó",
+  "Nhật ký CT trên điện thoại: sửa lỗi thanh menu dưới bị ẩn luôn sau khi gõ trong khung nhật ký",
+  "Phân quyền trên điện thoại: bảng vuốt ngang xem hết, cột Quyền luôn hiện bên phải (trước bị ẩn mất), nút Lưu luôn ở đáy"
  ]
 }
