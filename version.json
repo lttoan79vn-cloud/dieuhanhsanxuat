@@ -1,7 +1,8 @@
 {
- "version": "V22.560",
- "date": "2026-12-28",
+ "version": "V22.561",
+ "date": "2026-12-29",
  "notes": [
-  "Sổ công tác: bỏ nút “+ Ghi chú dán” trùng trên thanh menu – tạo ghi chú dán ở thẻ 🟨 Ghi chú dán (ô “+ Ghi chú dán mới”)"
+  "Lập kế hoạch: gói đã liên kết hồ sơ PHR tự lấy giá trị – dự toán duyệt (giá gói / tổng dự toán), giá trúng thầu – hợp đồng, giá nghiệm thu; ghi “từ hồ sơ PHR”, hồ sơ đổi giá thì tự cập nhật, nhập tay thì giữ số đã nhập",
+  "Tự lưu hồ sơ sau 20 giây kể từ lần sửa cuối (trước 7 phút); kế hoạch, cấu hình lưu ngay sau 1 giây"
  ]
 }
