@@ -1,8 +1,9 @@
 {
- "version": "V22.561",
- "date": "2026-12-29",
+ "version": "V22.562",
+ "date": "2027-01-01",
  "notes": [
-  "Lập kế hoạch: gói đã liên kết hồ sơ PHR tự lấy giá trị – dự toán duyệt (giá gói / tổng dự toán), giá trúng thầu – hợp đồng, giá nghiệm thu; ghi “từ hồ sơ PHR”, hồ sơ đổi giá thì tự cập nhật, nhập tay thì giữ số đã nhập",
-  "Tự lưu hồ sơ sau 20 giây kể từ lần sửa cuối (trước 7 phút); kế hoạch, cấu hình lưu ngay sau 1 giây"
+  "Giao diện mới – menu 3 cấp cho máy tính, máy tính bảng, điện thoại: cấp 1 gồm 7 nhóm (Tổng quan · Việc giao · Hồ sơ · Kế hoạch · Hiện trường · Tiện ích · Trợ giúp) màu xanh VRG; cấp 2 cột trắng (màn hình rộng) hoặc hàng nút ngang; cấp 3 là các thẻ trong trang",
+  "Ô tìm kiếm chung trên thanh đầu (Ctrl+K): tìm chức năng và hồ sơ",
+  "Phông chữ Roboto, màu chủ đạo xanh VRG; thanh đầu gọn trên điện thoại và máy tính bảng"
  ]
 }
