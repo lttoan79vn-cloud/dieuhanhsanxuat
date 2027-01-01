@@ -1,9 +1,8 @@
 {
- "version": "V22.564",
+ "version": "V22.565",
  "date": "2027-01-01",
  "notes": [
-  "Soạn hồ sơ: thanh công cụ ngang – ☰ Các bước (ẩn/hiện danh sách hồ sơ và các bước), tên hồ sơ › bước đang soạn, ‹ Trước / Sau ›, bố cục Nhập · Nhập + Xem · Xem, cỡ chữ nhập liệu A− / A+",
-  "Khung xem văn bản: Vừa khung phóng tới 150% cho chữ to, rộng hết khung; lề khung xem hẹp lại",
-  "Chữ danh sách các bước to hơn (14px)"
+  "Khôi phục menu như bản V22.563 (bỏ thanh công cụ ngang trong Soạn hồ sơ; cột danh sách hồ sơ và các bước luôn hiện)",
+  "Các bước soạn hồ sơ trình bày theo giai đoạn: mỗi giai đoạn một thẻ có số thứ tự (xanh = xong hết, vàng = đang làm), số bước đã xong; bước đã xong chấm xanh, bước đang mở tô xanh nhạt"
  ]
 }
