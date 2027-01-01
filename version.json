@@ -1,9 +1,9 @@
 {
- "version": "V22.563",
+ "version": "V22.564",
  "date": "2027-01-01",
  "notes": [
-  "Soạn hồ sơ rộng hơn: menu cấp 2 tự ẩn ở Soạn hồ sơ, Soạn thảo văn bản; bấm lại nhóm ở cột xanh để mở nhanh (tự đóng sau khi chọn); ở trang khác có nút « thu gọn",
-  "Sửa lỗi nội dung tràn ra ngoài màn hình (Lập kế hoạch, Báo cáo, Soạn thảo văn bản, bảng trong Soạn hồ sơ trên máy tính bảng, điện thoại) – bảng rộng vuốt ngang trong khung",
-  "Cân lại cỡ chữ ô nhập liệu Soạn hồ sơ (15px), cột menu gọn hơn; bỏ dòng cảnh báo “Thanh menu ngang chưa hiển thị”"
+  "Soạn hồ sơ: thanh công cụ ngang – ☰ Các bước (ẩn/hiện danh sách hồ sơ và các bước), tên hồ sơ › bước đang soạn, ‹ Trước / Sau ›, bố cục Nhập · Nhập + Xem · Xem, cỡ chữ nhập liệu A− / A+",
+  "Khung xem văn bản: Vừa khung phóng tới 150% cho chữ to, rộng hết khung; lề khung xem hẹp lại",
+  "Chữ danh sách các bước to hơn (14px)"
  ]
 }
