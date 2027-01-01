@@ -1,8 +1,7 @@
 {
- "version": "V22.565",
+ "version": "V22.566",
  "date": "2027-01-01",
  "notes": [
-  "Khôi phục menu như bản V22.563 (bỏ thanh công cụ ngang trong Soạn hồ sơ; cột danh sách hồ sơ và các bước luôn hiện)",
-  "Các bước soạn hồ sơ trình bày theo giai đoạn: mỗi giai đoạn một thẻ có số thứ tự (xanh = xong hết, vàng = đang làm), số bước đã xong; bước đã xong chấm xanh, bước đang mở tô xanh nhạt"
+  "Bấm một nhóm ở cột xanh (Hồ sơ, Kế hoạch…) → hiện menu cấp 2 của nhóm, chưa chuyển trang; chọn mục ở menu cấp 2 mới mở chức năng, sau đó menu cấp 2 tự ẩn (Soạn hồ sơ) – bấm lại nhóm để đóng"
  ]
 }
