@@ -1,9 +1,9 @@
 {
- "version": "V22.562",
+ "version": "V22.563",
  "date": "2027-01-01",
  "notes": [
-  "Giao diện mới – menu 3 cấp cho máy tính, máy tính bảng, điện thoại: cấp 1 gồm 7 nhóm (Tổng quan · Việc giao · Hồ sơ · Kế hoạch · Hiện trường · Tiện ích · Trợ giúp) màu xanh VRG; cấp 2 cột trắng (màn hình rộng) hoặc hàng nút ngang; cấp 3 là các thẻ trong trang",
-  "Ô tìm kiếm chung trên thanh đầu (Ctrl+K): tìm chức năng và hồ sơ",
-  "Phông chữ Roboto, màu chủ đạo xanh VRG; thanh đầu gọn trên điện thoại và máy tính bảng"
+  "Soạn hồ sơ rộng hơn: menu cấp 2 tự ẩn ở Soạn hồ sơ, Soạn thảo văn bản; bấm lại nhóm ở cột xanh để mở nhanh (tự đóng sau khi chọn); ở trang khác có nút « thu gọn",
+  "Sửa lỗi nội dung tràn ra ngoài màn hình (Lập kế hoạch, Báo cáo, Soạn thảo văn bản, bảng trong Soạn hồ sơ trên máy tính bảng, điện thoại) – bảng rộng vuốt ngang trong khung",
+  "Cân lại cỡ chữ ô nhập liệu Soạn hồ sơ (15px), cột menu gọn hơn; bỏ dòng cảnh báo “Thanh menu ngang chưa hiển thị”"
  ]
 }
