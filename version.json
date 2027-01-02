@@ -1,12 +1,8 @@
 {
- "version": "V22.569",
+ "version": "V22.570",
  "date": "2027-01-02",
  "notes": [
-  "Nút Thoát chỉ còn một biểu tượng",
-  "Giọng nói: chế độ mới “Phòng họp” nghe được giọng ở xa – tắt bộ lọc xóa giọng xa, tự khuếch đại, có thanh báo mức âm; AI chép lời theo từng đoạn 20–50 giây, đồng thời lưu bản ghi âm trên máy",
-  "Chuyển sang mục khác vẫn nghe tiếp, có nút nổi để quay lại; dừng xong bấm “Tổng hợp thành biên bản” để tách ý kiến, kết luận, việc cần làm",
-  "Chế độ “Nói gần”: không mất câu cuối khi bị ngắt, nối lại nhanh hơn",
-  "Sổ công tác trên điện thoại gọn lại: một hàng mục và nút ＋; khi viết trang thì ẩn hàng này; bảng giọng nói thu còn 3 dòng",
-  "Danh mục: lọc bằng ô chọn, thẻ ngắn gọn, bỏ chữ mẫu, trang chưa đặt tên hiện theo giờ ngày họp"
+  "Điện thoại: thanh menu dưới luôn nằm sát đáy màn hình – sửa lỗi sau khi nhập liệu và tắt bàn phím, thanh menu và nút Trợ lý AI nổi lên giữa màn hình",
+  "Khi bàn phím bật, nút Trợ lý AI tạm ẩn để không che ô nhập"
  ]
 }
